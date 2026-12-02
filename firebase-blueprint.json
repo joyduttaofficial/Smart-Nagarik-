@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "user_log": {
+      "title": "User Log",
+      "description": "User login and device intelligence audit logs",
+      "type": "object",
+      "properties": {
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "loginsCount": { "type": "integer" },
+        "location": { "type": "string" },
+        "os": { "type": "string" },
+        "lastLogin": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userEmail"]
+    },
+    "app_settings": {
+      "title": "App Settings",
+      "description": "Dynamic CMS and platform branding variables",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "appSubtitle": { "type": "string" },
+        "logoIcon": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "websiteHeroTitle": { "type": "string" },
+        "announcementBanner": { "type": "string" },
+        "appNoticeBar": { "type": "string" }
+      }
+    },
+    "sub_admin": {
+      "title": "Sub Admin",
+      "description": "Sub admin credentials and sector permission logs",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "permissions": { "type": "object" }
+      },
+      "required": ["email", "role"]
+    },
+    "hospital": {
+      "title": "Hospital",
+      "description": "Government healthcare directories",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nameBangla": { "type": "string" },
+        "nameEnglish": { "type": "string" },
+        "location": { "type": "string" },
+        "type": { "type": "string" },
+        "ticketFee": { "type": "string" },
+        "helpline": { "type": "string" },
+        "services": { "type": "array" }
+      }
+    },
+    "desh_division": {
+      "title": "Desh Division",
+      "description": "Bangladesh 8 administrative divisions managed by Super Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "maxLength": 120 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "portalUrl": { "type": "string", "maxLength": 500 },
+        "descriptionBn": { "type": "string", "maxLength": 2000 },
+        "descriptionEn": { "type": "string", "maxLength": 2000 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["id", "nameBn", "nameEn", "verified"]
+    },
+    "desh_district": {
+      "title": "Desh District",
+      "description": "Bangladesh 64 districts metadata, overview, and verification status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "maxLength": 120 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "portalUrl": { "type": "string", "maxLength": 500 },
+        "overviewBn": { "type": "string", "maxLength": 3000 },
+        "overviewEn": { "type": "string", "maxLength": 3000 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["id", "divisionId", "nameBn", "nameEn", "verified"]
+    },
+    "desh_health_item": {
+      "title": "Desh Health Facility",
+      "description": "Verified district hospital or public health center entry",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "maxLength": 240 },
+        "nameEn": { "type": "string", "maxLength": 240 },
+        "facilityType": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "hasEmergency": { "type": "boolean" },
+        "hasAmbulance": { "type": "boolean" },
+        "ambulancePhone": { "type": "string", "maxLength": 120 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "googleMapsUrl": { "type": "string", "maxLength": 800 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
+        "detailsBn": { "type": "string", "maxLength": 2000 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "category", "nameBn", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_doctor": {
+      "title": "Desh Government Doctor",
+      "description": "Verified government doctor profile per district",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "maxLength": 200 },
+        "nameEn": { "type": "string", "maxLength": 200 },
+        "designation": { "type": "string", "maxLength": 240 },
+        "specialty": { "type": "string", "maxLength": 200 },
+        "workplace": { "type": "string", "maxLength": 240 },
+        "qualification": { "type": "string", "maxLength": 300 },
+        "chamberAddress": { "type": "string", "maxLength": 400 },
+        "officialPhone": { "type": "string", "maxLength": 120 },
+        "schedule": { "type": "string", "maxLength": 240 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "nameBn", "designation", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_admin_officer": {
+      "title": "Desh Administration Officer",
+      "description": "District DC, ADC, UNO, AC Land and administrative officers",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "roleCategory": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "maxLength": 200 },
+        "nameEn": { "type": "string", "maxLength": 200 },
+        "designation": { "type": "string", "maxLength": 240 },
+        "officeName": { "type": "string", "maxLength": 240 },
+        "address": { "type": "string", "maxLength": 400 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "roleCategory", "nameBn", "designation", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_police_unit": {
+      "title": "Desh Police Unit & Station",
+      "description": "District SP, Additional SP, Police Control Room, and Thana OC profiles",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "unitType": { "type": "string", "maxLength": 64 },
+        "stationName": { "type": "string", "maxLength": 240 },
+        "officerName": { "type": "string", "maxLength": 200 },
+        "designation": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 400 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "googleMapsUrl": { "type": "string", "maxLength": 800 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "unitType", "stationName", "phone", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_fire_station": {
+      "title": "Desh Fire Service Station",
+      "description": "District and Upazila Fire Service & Civil Defence stations",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "stationLevel": { "type": "string", "maxLength": 64 },
+        "stationName": { "type": "string", "maxLength": 240 },
+        "inChargeName": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 400 },
+        "googleMapsUrl": { "type": "string", "maxLength": 800 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "stationName", "phone", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_govt_office": {
+      "title": "Desh Government Office",
+      "description": "Election, Passport, BRTA, Land, Social Welfare, Agriculture and other district offices",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "officeCategory": { "type": "string", "maxLength": 80 },
+        "officeName": { "type": "string", "maxLength": 240 },
+        "officerTitle": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "googleMapsUrl": { "type": "string", "maxLength": 800 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "officeCategory", "officeName", "verified", "sourceUrl", "lastVerifiedDate"]
+    },
+    "desh_emergency_contact": {
+      "title": "Desh Emergency Contact",
+      "description": "District emergency ambulance, fire, police, and hospital emergency numbers",
+      "type": "object",
+      "properties": {
+        "districtId": { "type": "string", "maxLength": 64 },
+        "divisionId": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 400 },
+        "logoUrl": { "type": "string", "maxLength": 250000 },
+        "googleMapsUrl": { "type": "string", "maxLength": 800 },
+        "verified": { "type": "boolean" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["districtId", "divisionId", "category", "title", "phone", "verified", "sourceUrl", "lastVerifiedDate"]
+    }
+  },
+  "firestore": {
+    "/user_logs/{logId}": {
+      "schema": "user_log",
+      "description": "Audit trails of user logins, devices, and approximate locations"
+    },
+    "/platform_config/{configId}": {
+      "schema": "app_settings",
+      "description": "Branding logo, titles, announcements, and notice banners"
+    },
+    "/users/{userId}": {
+      "schema": "sub_admin",
+      "description": "User profiles, roles, and sub-admin sector permissions"
+    },
+    "/hospitals/{hospitalId}": {
+      "schema": "hospital",
+      "description": "List of editable government hospital facilities"
+    },
+    "/desh_divisions/{divisionId}": {
+      "schema": "desh_division",
+      "description": "8 administrative divisions metadata managed by Super Admin"
+    },
+    "/desh_districts/{districtId}": {
+      "schema": "desh_district",
+      "description": "64 districts metadata, overview, and verification tracking"
+    },
+    "/desh_health_items/{itemId}": {
+      "schema": "desh_health_item",
+      "description": "Verified district government hospitals and health centers"
+    },
+    "/desh_doctors/{doctorId}": {
+      "schema": "desh_doctor",
+      "description": "Verified government doctors per district"
+    },
+    "/desh_admin_officers/{officerId}": {
+      "schema": "desh_admin_officer",
+      "description": "District DC, ADC, UNO, AC Land, and key officers"
+    },
+    "/desh_police_units/{unitId}": {
+      "schema": "desh_police_unit",
+      "description": "District SP, Additional SP, police stations, and OC contacts"
+    },
+    "/desh_fire_stations/{stationId}": {
+      "schema": "desh_fire_station",
+      "description": "District and Upazila fire service stations"
+    },
+    "/desh_govt_offices/{officeId}": {
+      "schema": "desh_govt_office",
+      "description": "Election, Passport, BRTA, Land, Social Welfare, Agri, and other offices"
+    },
+    "/desh_emergency_contacts/{contactId}": {
+      "schema": "desh_emergency_contact",
+      "description": "Verified district ambulance, police, fire, and emergency department contacts"
+    }
+  }
+}

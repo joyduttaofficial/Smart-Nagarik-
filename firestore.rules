@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default safety catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper: is user signed in?
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper: is the user a hardcoded super admin?
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'joydutta398878@gmail.com' ||
+        request.auth.token.email == 'moderninnovix@gmail.com'
+      );
+    }
+
+    // Helper: valid document ID
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper: validate common Desh verified government record fields
+    function isValidDeshRecord(data) {
+      return data.districtId is string && data.districtId.size() >= 2 && data.districtId.size() <= 64 &&
+             data.divisionId is string && data.divisionId.size() >= 2 && data.divisionId.size() <= 64 &&
+             data.verified is bool &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 1000 &&
+             data.lastVerifiedDate is string && data.lastVerifiedDate.size() <= 32;
+    }
+
+    // Connectivity test doc
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // Announcements (Live CMS Notice board) - Public read so guest citizens see notices
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // User Analytics (Sessions, duration, engagement)
+    match /user_analytics/{analyticsId} {
+      allow create: if true;
+      allow read, update, delete: if isSuperAdmin();
+    }
+
+    // Analytics Sessions (Real-time tracking for guests and logged-in users)
+    match /analytics_sessions/{sessionId} {
+      allow read, write: if true;
+    }
+
+    // User Logs (Device details, IP auditing)
+    match /user_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Platform config / Branding settings
+    match /platform_config/{configId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // User accounts, roles, RBAC permissions
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow delete: if isSuperAdmin() && resource.data.role != "Super Admin";
+    }
+
+    // Government Services & Directory
+    match /govt_services/{serviceId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Ad Campaigns / Banners
+    match /ad_campaigns/{adId} {
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // Support Tickets / Contact Messages
+    match /support_tickets/{ticketId} {
+      allow create: if true;
+      allow read, update, delete: if isSuperAdmin();
+    }
+
+    // Civic Grievances
+    match /grievances/{grievanceId} {
+      allow create: if true;
+      allow read, update: if true;
+      allow delete: if isSuperAdmin();
+    }
+
+    // Government Hospital directory database
+    match /hospitals/{hospitalId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Laws database
+    match /laws/{lawId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Agri Sme consult tips
+    match /agri_tips/{tipId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Platform charges and fees database
+    match /fees/{feeId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // === DESH: 8 Divisions & 64 Districts Information System ===
+    match /desh_divisions/{divisionId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(divisionId) &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() <= 120 &&
+        request.resource.data.nameEn is string && request.resource.data.nameEn.size() <= 120 &&
+        request.resource.data.verified is bool;
+      allow delete: if isSuperAdmin() && isValidId(divisionId);
+    }
+
+    match /desh_districts/{districtId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(districtId) &&
+        request.resource.data.divisionId is string && request.resource.data.divisionId.size() <= 64 &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() <= 120 &&
+        request.resource.data.nameEn is string && request.resource.data.nameEn.size() <= 120 &&
+        request.resource.data.verified is bool;
+      allow delete: if isSuperAdmin() && isValidId(districtId);
+    }
+
+    match /desh_health_items/{itemId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(itemId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() >= 1 && request.resource.data.nameBn.size() <= 240;
+      allow delete: if isSuperAdmin() && isValidId(itemId);
+    }
+
+    match /desh_doctors/{doctorId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(doctorId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() >= 1 && request.resource.data.nameBn.size() <= 200;
+      allow delete: if isSuperAdmin() && isValidId(doctorId);
+    }
+
+    match /desh_admin_officers/{officerId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(officerId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() >= 1 && request.resource.data.nameBn.size() <= 200;
+      allow delete: if isSuperAdmin() && isValidId(officerId);
+    }
+
+    match /desh_police_units/{unitId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(unitId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.stationName is string && request.resource.data.stationName.size() >= 1 && request.resource.data.stationName.size() <= 240;
+      allow delete: if isSuperAdmin() && isValidId(unitId);
+    }
+
+    match /desh_fire_stations/{stationId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(stationId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.stationName is string && request.resource.data.stationName.size() >= 1 && request.resource.data.stationName.size() <= 240;
+      allow delete: if isSuperAdmin() && isValidId(stationId);
+    }
+
+    match /desh_govt_offices/{officeId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(officeId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.officeName is string && request.resource.data.officeName.size() >= 1 && request.resource.data.officeName.size() <= 240;
+      allow delete: if isSuperAdmin() && isValidId(officeId);
+    }
+
+    match /desh_emergency_contacts/{contactId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && isValidId(contactId) && isValidDeshRecord(request.resource.data) &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 240;
+      allow delete: if isSuperAdmin() && isValidId(contactId);
+    }
+  }
+}

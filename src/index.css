@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Shamim Chironton';
+  src: local('Li Shamim Chironton'),
+       local('Li Shamim Chironton Unicode'),
+       local('Shamim Chironton'),
+       local('ShamimChironton');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shamim Chironton';
+  src: local('Li Shamim Chironton Bold'),
+       local('Li Shamim Chironton Unicode Bold'),
+       local('Shamim Chironton Bold'),
+       local('Li Shamim Chironton'),
+       local('Shamim Chironton');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Shamim Chironton', 'Li Shamim Chironton', 'Hind Siliguri', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Shamim Chironton', 'Li Shamim Chironton', 'Hind Siliguri', Georgia, serif;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    line-height: 1.7;
+    font-weight: 500;
+    color: #1e293b; /* slate-800 */
+  }
+
+  /* Core typography overrides for Shamim Chironton & Hind Siliguri fallback */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans) !important;
+    font-weight: 700 !important; /* Elegant bold titles */
+    line-height: 1.4 !important; /* Tighter line-height for headings */
+    text-decoration: none !important;
+  }
+
+  p, span, li, button, input, textarea, select, a {
+    font-family: var(--font-sans) !important;
+    text-decoration: none !important; /* Ensure no underline styling */
+  }
+
+  /* Make sure hover states never have underlines */
+  a:hover, button:hover, span:hover, p:hover {
+    text-decoration: none !important;
+  }
+
+  /* Strict rule to override any underline helper classes on any element */
+  .underline, .hover\:underline:hover, .group-hover\:underline:hover, .peer-hover\:underline:hover {
+    text-decoration: none !important;
+  }
+
+  /* Map font-weight utility classes to Hind Siliguri optimized weights */
+  .font-light {
+    font-weight: 400 !important;
+  }
+  .font-normal {
+    font-weight: 400 !important;
+  }
+  .font-medium {
+    font-weight: 500 !important;
+  }
+  .font-semibold {
+    font-weight: 600 !important;
+  }
+  .font-bold {
+    font-weight: 700 !important;
+  }
+  .font-extrabold {
+    font-weight: 700 !important;
+  }
+  .font-black {
+    font-weight: 700 !important;
+  }
+
+  /* Map line-height/leading classes to optimized Hind Siliguri spacing */
+  .leading-none {
+    line-height: 1.35 !important;
+  }
+  .leading-tight {
+    line-height: 1.45 !important;
+  }
+  .leading-snug {
+    line-height: 1.55 !important;
+  }
+  .leading-normal {
+    line-height: 1.7 !important;
+  }
+  .leading-relaxed {
+    line-height: 1.8 !important;
+  }
+  .leading-loose {
+    line-height: 2.0 !important;
+  }
+}
+
+@layer utilities {
+  /* Elegant utility classes specifically for our dashboard cards and body texts */
+  .dashboard-card {
+    font-family: var(--font-sans) !important;
+    text-decoration: none !important;
+    line-height: 1.65 !important;
+  }
+
+  .dashboard-card-title {
+    font-family: var(--font-sans) !important;
+    font-weight: 700 !important;
+    line-height: 1.45 !important;
+    text-decoration: none !important;
+  }
+
+  .dashboard-card-desc {
+    font-family: var(--font-sans) !important;
+    font-weight: 500 !important;
+    line-height: 1.7 !important;
+    text-decoration: none !important;
+  }
+}

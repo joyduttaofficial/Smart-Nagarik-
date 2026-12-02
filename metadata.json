@@ -1,0 +1,9 @@
+{
+  "name": "Smart Nagorik & Business Assistant",
+  "description": "স্মার্ট নাগরিক ও বিজনেস সহায়ক — নাগরিক অধিকার, সরকারি সেবা, ট্রেড লাইসেন্স, ভ্যাট, ট্যাক্স ও আইনি দলিল খসড়া তৈরির উন্নত এআই প্ল্যাটফর্ম।",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

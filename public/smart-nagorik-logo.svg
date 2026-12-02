@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Smart Nagorik Bangladesh Official Emblem">
+  <defs>
+    <linearGradient id="snBgGrad" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#058462" />
+      <stop offset="52%" stop-color="#006A4E" />
+      <stop offset="100%" stop-color="#023E2E" />
+    </linearGradient>
+    <radialGradient id="snSunGrad" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0%" stop-color="#FF4757" />
+      <stop offset="70%" stop-color="#F42A41" />
+      <stop offset="100%" stop-color="#C81E32" />
+    </radialGradient>
+    <linearGradient id="snRimGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#10B981" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="snShieldGrad" x1="60" y1="22" x2="60" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2F5EE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Rounded Crest Base -->
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#snBgGrad)" />
+  <rect x="6" y="6" width="108" height="108" rx="26" stroke="url(#snRimGrad)" stroke-width="2" />
+
+  <!-- Subtle Geometric Orbit Ring -->
+  <circle cx="60" cy="60" r="42" stroke="#34D399" stroke-opacity="0.16" stroke-width="1.25" stroke-dasharray="4 4" />
+
+  <!-- Bangladesh Crimson Rising Sun -->
+  <circle cx="60" cy="49" r="22" fill="url(#snSunGrad)" />
+  <circle cx="60" cy="49" r="24.5" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+
+  <!-- Civic Shield & Architectural Gateway Silhouette -->
+  <path
+    d="M60 24 L89 35.5 V60.5 C89 78.5 76.4 91.2 60 97.5 C43.6 91.2 31 78.5 31 60.5 V35.5 L60 24 Z"
+    fill="#013829"
+    fill-opacity="0.42"
+    stroke="url(#snShieldGrad)"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Symmetrical Twin Civic Pillars + Central Monument Spire -->
+  <path
+    d="M44 76 L48.5 49 L52.5 52 L50.5 76 Z"
+    fill="#FFFFFF"
+    fill-opacity="0.92"
+  />
+  <path
+    d="M76 76 L71.5 49 L67.5 52 L69.5 76 Z"
+    fill="#FFFFFF"
+    fill-opacity="0.92"
+  />
+  <path
+    d="M55.5 77 L58 38.5 L60 34.5 L62 38.5 L64.5 77 Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Grounding Civic Horizon Arc -->
+  <path
+    d="M41 79.5 C47.2 82.8 53.5 84.5 60 84.5 C66.5 84.5 72.8 82.8 79 79.5"
+    stroke="#6EE7B7"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+
+  <!-- Smart AI Node / Star Spark at Apex -->
+  <path
+    d="M60 15.5 L61.7 20.3 L66.5 22 L61.7 23.7 L60 28.5 L58.3 23.7 L53.5 22 L58.3 20.3 Z"
+    fill="#FDE047"
+  />
+</svg>
