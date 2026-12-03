@@ -1340,11 +1340,22 @@ export default function AdminPanel({ user, lang = "bn", initialSubTab }: AdminPa
     const docId = subAdminEmail.trim().replace(/[\.\#\$\[\]]/g, "_");
 
     try {
-      const { ok, data: resData } = await postApiJson<{ success?: boolean; uid?: string; alreadyExists?: boolean }>("/api/admin/create-user", {
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+      const { ok, status, data: resData } = await postApiJson<{ success?: boolean; uid?: string; alreadyExists?: boolean }>("/api/admin/create-user", {
         email: subAdminEmail.trim(),
         password: subAdminPassword.trim(),
         displayName: subAdminName.trim()
-      });
+      }, { headers: idToken ? { Authorization: `Bearer ${idToken}` } : {} });
+
+      if (!ok && (status === 401 || status === 403)) {
+        setSubAdminError(
+          t(
+            "Your Super Admin session could not be verified. Please sign out and sign in again.",
+            "আপনার সুপার এডমিন সেশন যাচাই করা যায়নি। দয়া করে লগআউট করে আবার লগইন করুন।"
+          )
+        );
+        return;
+      }
 
       if (!ok) {
         const rawErr = resData.error || "";

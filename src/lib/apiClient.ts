@@ -1,5 +1,6 @@
 export interface ApiPostOptions {
   timeoutMs?: number;
+  headers?: Record<string, string>;
 }
 
 const rawApiBase = (
@@ -25,7 +26,7 @@ export async function postApiJson<T = any>(
   try {
     const response = await fetch(resolveApiUrl(url), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
       body: JSON.stringify(body),
       signal: controller.signal,
     });

@@ -158,27 +158,71 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Administrative user creation proxy to Firebase Auth without signing out current admin
+// Super admins, kept in sync with isSuperAdmin() in firestore.rules.
+// SUPER_ADMIN_EMAILS (comma-separated) overrides the list if set.
+const SUPER_ADMIN_EMAILS = (
+  process.env.SUPER_ADMIN_EMAILS || "joydutta398878@gmail.com,moderninnovix@gmail.com"
+)
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+function getFirebaseApiKey(): string {
+  if (process.env.FIREBASE_API_KEY) return process.env.FIREBASE_API_KEY;
+  try {
+    const configPath = resolveAppPath("firebase-applet-config.json");
+    const parsedConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+    return parsedConfig.apiKey || "";
+  } catch {
+    return "";
+  }
+}
+
+// Verifies a Firebase ID token with Google's Identity Toolkit and returns the
+// signed-in user's email, or null if the token is missing, invalid or expired.
+async function getVerifiedEmailFromIdToken(idToken: string, apiKey: string): Promise<string | null> {
+  if (!idToken) return null;
+  try {
+    const lookup = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!lookup.ok) return null;
+    const data: any = await lookup.json();
+    const user = data?.users?.[0];
+    if (!user || user.disabled) return null;
+    return typeof user.email === "string" ? user.email.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Administrative user creation proxy to Firebase Auth without signing out current admin.
+// Only signed-in super admins may call it.
 app.post("/api/admin/create-user", async (req, res) => {
   try {
-    const { email, password, displayName } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required." });
-    }
-
-    let firebaseApiKey = process.env.FIREBASE_API_KEY || "";
-    if (!firebaseApiKey) {
-      try {
-        const configPath = resolveAppPath("firebase-applet-config.json");
-        const parsedConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-        firebaseApiKey = parsedConfig.apiKey || "";
-      } catch {
-        // Fallback handled below if missing
-      }
-    }
-
+    const firebaseApiKey = getFirebaseApiKey();
     if (!firebaseApiKey) {
       return res.status(500).json({ error: "Firebase configuration is missing." });
+    }
+
+    const authHeader = req.get("authorization") || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const callerEmail = await getVerifiedEmailFromIdToken(idToken, firebaseApiKey);
+    if (!callerEmail) {
+      return res.status(401).json({ error: "UNAUTHENTICATED" });
+    }
+    if (!SUPER_ADMIN_EMAILS.includes(callerEmail)) {
+      return res.status(403).json({ error: "FORBIDDEN" });
+    }
+
+    const { email, password, displayName } = req.body || {};
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+      return res.status(400).json({ error: "Email and password are required." });
     }
 
     const authUrl = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${firebaseApiKey}`;
@@ -191,7 +235,7 @@ app.post("/api/admin/create-user", async (req, res) => {
       body: JSON.stringify({
         email: email.trim(),
         password: password.trim(),
-        displayName: displayName ? displayName.trim() : "",
+        displayName: typeof displayName === "string" ? displayName.trim() : "",
         returnSecureToken: false,
       }),
     });
