@@ -376,7 +376,7 @@ export default function App() {
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-[#1E293B]">
       {/* Strict 3-Zone Clean Top Navigation Bar — Bangladesh Flag Green (#006A4E) */}
       <header className="h-16 bg-[#006A4E] text-white sticky top-0 z-50 border-b-2 border-[#F42A41] shadow-sm">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 max-sm:px-3 md:max-lg:px-4 flex items-center justify-between gap-4 max-sm:gap-2 md:gap-8 md:max-lg:gap-4">
           {/* Zone 1: Single-line Brand Title */}
           <button
             type="button"
@@ -384,7 +384,8 @@ export default function App() {
               setActiveTab("home");
               setHomeSubView(null);
             }}
-            className="flex items-center gap-2.5 text-left cursor-pointer whitespace-nowrap shrink-0"
+            aria-label="Smart Nagorik"
+            className="flex items-center gap-2.5 max-sm:gap-2 text-left cursor-pointer whitespace-nowrap shrink-0"
           >
             <div className="w-9 h-9 sm:w-10 sm:h-10 bg-white/10 ring-1 ring-white/25 rounded-xl flex items-center justify-center shrink-0 overflow-hidden p-0.5 shadow-xs transition-transform duration-200 hover:scale-105">
               <div className="w-full h-full flex items-center justify-center text-[#006A4E]">
@@ -396,7 +397,7 @@ export default function App() {
                 />
               </div>
             </div>
-            <span className="text-sm sm:text-base font-bold tracking-tight whitespace-nowrap text-white">
+            <span className="text-sm sm:text-base font-bold tracking-tight whitespace-nowrap text-white max-[359px]:hidden">
               {branding.appName && branding.appName !== "স্মার্ট নাগরিক ও বিজনেস সহায়ক"
                 ? branding.appName
                 : "Smart Nagorik"}
@@ -404,7 +405,7 @@ export default function App() {
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links (Includes দেশ /desh) */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-5 text-xs lg:text-sm font-semibold">
+          <nav className="hidden md:flex items-center gap-4 md:max-lg:gap-3 lg:gap-5 text-xs lg:text-sm font-semibold">
             {[
               { id: "home", sub: null, label: lang === "bn" ? "হোম" : "Home" },
               { id: "desh", sub: null, label: lang === "bn" ? "দেশ" : "Desh" },
@@ -435,13 +436,13 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Mobile Desh/About Link + Language Switcher + Primary CTA */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 max-sm:gap-1 sm:gap-2.5 md:max-lg:gap-1.5 shrink-0">
             <button
               onClick={() => {
                 setActiveTab("desh");
                 setHomeSubView(null);
               }}
-              className={`md:hidden px-2 py-1 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+              className={`md:hidden px-2 max-sm:px-1.5 max-[419px]:hidden py-1 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                 activeTab === "desh"
                   ? "border-[#F42A41] text-white"
                   : "border-transparent text-emerald-50 hover:text-white"
@@ -454,7 +455,7 @@ export default function App() {
                 setActiveTab("about");
                 setHomeSubView(null);
               }}
-              className={`md:hidden px-2 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+              className={`md:hidden px-2 max-sm:px-1.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                 activeTab === "about"
                   ? "border-[#F42A41] text-white"
                   : "border-transparent text-emerald-50 hover:text-white"
@@ -465,7 +466,7 @@ export default function App() {
 
             <button
               onClick={() => setLang(lang === "bn" ? "en" : "bn")}
-              className="px-2.5 sm:px-3 py-1.5 bg-[#00523C] hover:bg-[#004431] border border-white/20 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-2 sm:px-3 py-1.5 bg-[#00523C] hover:bg-[#004431] border border-white/20 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={lang === "bn" ? "Switch to English" : "বাংলায় পরিবর্তন করুন"}
             >
               {lang === "bn" ? "English" : "বাংলা"}
@@ -476,11 +477,12 @@ export default function App() {
                 setActiveTab("ai_chat");
                 setHomeSubView(null);
               }}
-              className="px-3 sm:px-3.5 py-2 bg-white text-[#006A4E] hover:bg-emerald-50 font-bold rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs"
+              aria-label={lang === "bn" ? "এআই সহকারী" : "AI Assistant"}
+              className="px-2.5 sm:px-3.5 py-2 bg-white text-[#006A4E] hover:bg-emerald-50 font-bold rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs"
             >
               <MessageSquare className="w-3.5 h-3.5 text-[#006A4E]" />
-              <span className="hidden sm:inline">{lang === "bn" ? "এআই সহকারী" : "AI Assistant"}</span>
-              <span className="sm:hidden">{lang === "bn" ? "এআই" : "AI"}</span>
+              <span className="hidden sm:inline md:max-lg:hidden">{lang === "bn" ? "এআই সহকারী" : "AI Assistant"}</span>
+              <span className="sm:hidden md:max-lg:inline max-[399px]:hidden">{lang === "bn" ? "এআই" : "AI"}</span>
             </button>
 
             {/* Small Super Admin Login / Dashboard Icon */}
@@ -494,7 +496,7 @@ export default function App() {
                   setShowAuth(true);
                 }
               }}
-              className={`p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+              className={`p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 isAdmin
                   ? "bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300"
                   : "bg-[#00523C] hover:bg-[#004431] border-white/20 text-white/90 hover:text-white"
@@ -516,7 +518,7 @@ export default function App() {
             {user && (
               <button
                 onClick={handleLogout}
-                className="p-2 bg-[#00523C] hover:bg-[#004431] border border-white/15 rounded-lg text-white cursor-pointer shrink-0"
+                className="p-1.5 sm:p-2 bg-[#00523C] hover:bg-[#004431] border border-white/15 rounded-lg text-white cursor-pointer shrink-0"
                 title={lang === "bn" ? "লগআউট" : "Logout"}
                 aria-label="Logout"
               >
