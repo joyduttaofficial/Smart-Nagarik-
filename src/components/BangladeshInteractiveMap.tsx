@@ -73,6 +73,8 @@ export default function BangladeshInteractiveMap({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [searchFocused, setSearchFocused] = useState<boolean>(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  // Keyboard highlight in the search suggestions (-1 = none)
+  const [activeSuggestion, setActiveSuggestion] = useState<number>(-1);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
@@ -218,7 +220,31 @@ export default function BangladeshInteractiveMap({
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setSearchFocused(true);
+              setActiveSuggestion(-1);
             }}
+            onKeyDown={(e) => {
+              const options = searchResults.slice(0, 12);
+              if (e.key === "ArrowDown" && options.length) {
+                e.preventDefault();
+                setSearchFocused(true);
+                setActiveSuggestion((i) => (i + 1) % options.length);
+              } else if (e.key === "ArrowUp" && options.length) {
+                e.preventDefault();
+                setActiveSuggestion((i) => (i <= 0 ? options.length - 1 : i - 1));
+              } else if (e.key === "Enter" && options.length) {
+                e.preventDefault();
+                handleSelectDistrictFromMapOrSearch(options[Math.max(0, activeSuggestion)], true);
+                setActiveSuggestion(-1);
+              } else if (e.key === "Escape") {
+                setSearchFocused(false);
+                setActiveSuggestion(-1);
+              }
+            }}
+            role="combobox"
+            aria-expanded={searchFocused && !!searchTerm.trim()}
+            aria-controls="sn-district-suggestions"
+            aria-autocomplete="list"
+            aria-activedescendant={activeSuggestion >= 0 ? `sn-district-opt-${activeSuggestion}` : undefined}
             placeholder={t(
               "Search any of 64 districts (e.g. Dhaka, Jashore, Sylhet)...",
               "৬৪ জেলার যেকোনো জেলা খুঁজুন (যেমন: ঢাকা, যশোর, সিলেট, চট্টগ্রাম)..."
@@ -238,23 +264,32 @@ export default function BangladeshInteractiveMap({
 
           {/* Autocomplete Dropdown */}
           {searchFocused && searchTerm.trim() && (
-            <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-30 max-h-64 overflow-y-auto divide-y divide-slate-100">
+            <div
+              id="sn-district-suggestions"
+              role="listbox"
+              className="sn-dropdown absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-30 max-h-64 overflow-y-auto divide-y divide-slate-100"
+            >
               {searchResults.length === 0 ? (
                 <div className="p-3.5 text-xs text-slate-500 text-center">
                   {t("No matching district found among 64 districts.", "৬৪ জেলার মধ্যে কোনো মিল পাওয়া যায়নি।")}
                 </div>
               ) : (
-                searchResults.slice(0, 12).map((feat) => {
+                searchResults.slice(0, 12).map((feat, optIdx) => {
                   const div = divisionMap[feat.divisionId];
                   return (
                     <button
                       key={feat.id}
+                      id={`sn-district-opt-${optIdx}`}
+                      role="option"
+                      aria-selected={optIdx === activeSuggestion}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         handleSelectDistrictFromMapOrSearch(feat, true);
                       }}
-                      className="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                      className={`w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        optIdx === activeSuggestion ? "bg-emerald-50" : ""
+                      }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <MapPin className="w-3.5 h-3.5 text-[#006A4E] shrink-0" />
@@ -421,7 +456,7 @@ export default function BangladeshInteractiveMap({
                   if (isDragging) return;
                   handleSelectDistrictFromMapOrSearch(feat, false);
                 }}
-                className="transition-colors duration-150 cursor-pointer"
+                className="sn-map-path cursor-pointer"
               />
             );
           })}

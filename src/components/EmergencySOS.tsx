@@ -336,7 +336,7 @@ export default function EmergencySOS() {
 
       {/* 2. SOS Reverse Countdown & Alert Processing Overlay Modal */}
       {isOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-110 flex items-center justify-center p-4">
+        <div className="sn-modal-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-110 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 animate-scale-up space-y-6">
             
             {/* Modal Header */}

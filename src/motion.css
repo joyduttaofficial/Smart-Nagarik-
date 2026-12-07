@@ -1,0 +1,264 @@
+/*
+ * Smart Nagorik motion system.
+ *
+ * One place for every animation token, keyframe and interaction utility, so
+ * all screens move the same way. Everything animates only opacity and
+ * transform (no layout properties), so nothing shifts or reflows.
+ *
+ * Reduced motion: the OS setting (prefers-reduced-motion) and the in-app
+ * switch (html[data-reduced-motion="true"], see src/lib/motion.ts) both turn
+ * movement off while keeping colour and focus feedback.
+ */
+
+:root {
+  /* Durations, by interaction type */
+  --sn-dur-press: 140ms;
+  --sn-dur-hover: 180ms;
+  --sn-dur-card: 220ms;
+  --sn-dur-menu: 200ms;
+  --sn-dur-modal: 240ms;
+  --sn-dur-page: 280ms;
+  --sn-dur-reveal: 420ms;
+
+  /* Easing */
+  --sn-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sn-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Brand */
+  --sn-green: #006a4e;
+  --sn-green-soft: rgba(0, 106, 78, 0.1);
+  --sn-shadow-card-hover: 0 10px 28px -12px rgba(0, 106, 78, 0.22), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                           */
+/* ------------------------------------------------------------------ */
+@keyframes sn-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sn-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sn-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sn-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes sn-typing {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Classes the existing screens already use but that were never        */
+/* defined, so they did nothing until now.                             */
+/* ------------------------------------------------------------------ */
+.animate-fade-in {
+  animation: sn-fade-up var(--sn-dur-page) var(--sn-ease-out) both;
+}
+.animate-scale-up {
+  animation: sn-scale-in var(--sn-dur-modal) var(--sn-ease-out) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page and section entrance                                           */
+/* ------------------------------------------------------------------ */
+.sn-page-enter {
+  animation: sn-fade-up var(--sn-dur-page) var(--sn-ease-out) both;
+}
+
+/* Scroll reveal: hidden only once JS has marked it pending, so content is
+   never lost if scripts or IntersectionObserver are missing. */
+.sn-reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.sn-reveal[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--sn-dur-reveal) var(--sn-ease-out),
+    transform var(--sn-dur-reveal) var(--sn-ease-out);
+}
+
+/* Staggered children: <div class="sn-stagger"> … </div> */
+.sn-stagger > * {
+  animation: sn-fade-up var(--sn-dur-reveal) var(--sn-ease-out) both;
+}
+.sn-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.sn-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.sn-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.sn-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.sn-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.sn-stagger > *:nth-child(n + 7) { animation-delay: 240ms; }
+
+/* ------------------------------------------------------------------ */
+/* Interactive controls                                                */
+/* ------------------------------------------------------------------ */
+
+/* Base-layer rules, so any Tailwind utility on a control still wins. */
+@layer base {
+  /* Press feedback for every button. transform only, so the layout never
+     moves; Tailwind's hover:scale-* uses the separate `scale` property and
+     still composes with this. */
+  button,
+  [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--sn-dur-hover);
+    transition-timing-function: var(--sn-ease-out);
+  }
+  button:not(:disabled):active,
+  [role="button"]:active {
+    transform: scale(0.97);
+    transition-duration: var(--sn-dur-press);
+  }
+  button:disabled,
+  button[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Keyboard focus ring in the brand green. Mouse clicks do not show it. */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--sn-green);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--sn-green);
+    outline-offset: 1px;
+  }
+}
+
+/* Service cards: gentle lift, soft green shadow, icon nudge. */
+.sn-card {
+  transition:
+    border-color var(--sn-dur-card) var(--sn-ease-out),
+    box-shadow var(--sn-dur-card) var(--sn-ease-out),
+    transform var(--sn-dur-card) var(--sn-ease-out),
+    background-color var(--sn-dur-card) var(--sn-ease-out);
+}
+@media (hover: hover) {
+  .sn-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sn-shadow-card-hover);
+  }
+  .sn-card:hover .sn-card-icon {
+    transform: scale(1.08);
+  }
+}
+.sn-card:active {
+  transform: translateY(0) scale(0.99);
+}
+.sn-card-icon {
+  transition:
+    transform var(--sn-dur-card) var(--sn-ease-out),
+    background-color var(--sn-dur-card) var(--sn-ease-out);
+}
+
+/* ------------------------------------------------------------------ */
+/* Dialogs                                                             */
+/* ------------------------------------------------------------------ */
+.sn-modal-overlay {
+  animation: sn-fade-in var(--sn-dur-modal) var(--sn-ease-out) both;
+}
+.sn-modal-panel {
+  animation: sn-scale-in var(--sn-dur-modal) var(--sn-ease-out) both;
+}
+
+/* Dropdowns and suggestion lists */
+.sn-dropdown {
+  transform-origin: top center;
+  animation: sn-scale-in var(--sn-dur-menu) var(--sn-ease-out) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading                                                             */
+/* ------------------------------------------------------------------ */
+.sn-skeleton {
+  background: linear-gradient(90deg, #eef2f6 25%, #f8fafc 37%, #eef2f6 63%);
+  background-size: 400% 100%;
+  animation: sn-shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+.sn-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sn-typing > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--sn-green);
+  animation: sn-typing 1.1s ease-in-out infinite;
+}
+.sn-typing > span:nth-child(2) { animation-delay: 0.15s; }
+.sn-typing > span:nth-child(3) { animation-delay: 0.3s; }
+
+/* Chat messages slide in as they arrive */
+.sn-msg-in {
+  animation: sn-fade-up var(--sn-dur-card) var(--sn-ease-out) both;
+}
+
+/* District map: smooth fill and stroke changes */
+.sn-map-path {
+  transition:
+    fill var(--sn-dur-hover) var(--sn-ease-out),
+    fill-opacity var(--sn-dur-hover) var(--sn-ease-out),
+    stroke var(--sn-dur-hover) var(--sn-ease-out),
+    stroke-width var(--sn-dur-hover) var(--sn-ease-out);
+}
+.sn-map-path:focus-visible {
+  outline: none;
+  stroke: var(--sn-green);
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) *:not(.animate-spin),
+  html:not([data-reduced-motion="false"]) *::before,
+  html:not([data-reduced-motion="false"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  html:not([data-reduced-motion="false"]) .sn-reveal[data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  html:not([data-reduced-motion="false"]) .sn-card:hover,
+  html:not([data-reduced-motion="false"]) button:active {
+    transform: none !important;
+  }
+}
+html[data-reduced-motion="true"] *:not(.animate-spin),
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduced-motion="true"] .sn-reveal[data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+html[data-reduced-motion="true"] .sn-card:hover,
+html[data-reduced-motion="true"] button:active,
+html[data-reduced-motion="true"] .sn-card:hover .sn-card-icon {
+  transform: none !important;
+}

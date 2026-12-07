@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { LoadingSkeleton } from "./ui/Motion";
 import { DocumentTemplate } from "../types";
 import { postApiJson } from "../lib/apiClient";
 import { FileEdit, Clipboard, Download, ArrowLeft, Loader2, Sparkles, AlertCircle, Check, Pencil, Eye } from "lucide-react";
@@ -293,14 +294,24 @@ export default function DocumentDrafter({ lang = "bn" }: DocumentDrafterProps) {
 
             <div className="lg:col-span-7 bg-slate-50/50 p-6 flex flex-col min-h-[400px]">
               {loading ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8" role="status" aria-live="polite">
                   <Loader2 className="w-8 h-8 text-[#006A4E] animate-spin mb-3" />
                   <p className="text-sm font-semibold text-slate-700 mb-1">
                     {t("Preparing your professional legal draft...", "আপনার দলিলের খসড়া প্রস্তুত করা হচ্ছে...")}
                   </p>
+                  {/* Document-shaped placeholder so the panel is never blank */}
+                  <div className="w-full max-w-md mt-6 bg-white border border-slate-200 rounded-xl p-5 space-y-3 text-left" aria-hidden="true">
+                    <LoadingSkeleton className="h-4 w-1/2 mx-auto" />
+                    <LoadingSkeleton className="h-3 w-1/3" />
+                    <LoadingSkeleton className="h-3 w-full" />
+                    <LoadingSkeleton className="h-3 w-11/12" />
+                    <LoadingSkeleton className="h-3 w-full" />
+                    <LoadingSkeleton className="h-3 w-4/5" />
+                    <LoadingSkeleton className="h-3 w-2/5 mt-4" />
+                  </div>
                 </div>
               ) : draftResult ? (
-                <div className="flex-1 flex flex-col h-full space-y-4">
+                <div className="sn-page-enter flex-1 flex flex-col h-full space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-slate-200 p-3 rounded-xl gap-3">
                     <span className="text-xs font-bold text-slate-700">{t("Generated Draft Ready", "আপনার খসড়া প্রস্তুত")}</span>
                     <div className="flex flex-wrap gap-2">

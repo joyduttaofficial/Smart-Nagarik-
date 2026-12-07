@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useEscapeKey } from "./ui/Motion";
 import {
   Target,
   Eye,
@@ -109,6 +110,7 @@ export default function AboutUsPage({ lang = "bn", onNavigate }: AboutUsPageProp
     caption: string;
     altText?: string;
   } | null>(null);
+  useEscapeKey(!!activeLightboxImage, () => setActiveLightboxImage(null));
   const [activeShotFilter, setActiveShotFilter] = useState<string>("all");
 
   useEffect(() => {
@@ -1384,11 +1386,13 @@ export default function AboutUsPage({ lang = "bn", onNavigate }: AboutUsPageProp
       {activeLightboxImage && (
         <div
           onClick={() => setActiveLightboxImage(null)}
-          className="fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4 sm:p-8 cursor-pointer"
+          className="sn-modal-overlay fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4 sm:p-8 cursor-pointer"
+          role="dialog"
+          aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden max-w-4xl w-full text-white shadow-2xl relative"
+            className="sn-modal-panel bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden max-w-4xl w-full text-white shadow-2xl relative"
           >
             <button
               type="button"

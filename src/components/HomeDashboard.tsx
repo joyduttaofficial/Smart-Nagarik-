@@ -179,12 +179,12 @@ export default function HomeDashboard({ onNavigate, lang = "bn" }: HomeDashboard
                 key={suite.id}
                 type="button"
                 onClick={() => onNavigate(suite.id)}
-                className={`${suite.span} bg-white border border-slate-200 hover:border-[#006A4E] rounded-2xl p-6 sm:p-7 text-left transition-colors cursor-pointer flex flex-col justify-between group`}
+                className={`${suite.span} bg-white border border-slate-200 hover:border-[#006A4E] rounded-2xl p-6 sm:p-7 text-left sn-card cursor-pointer flex flex-col justify-between group`}
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#006A4E] flex items-center justify-center shrink-0">
+                      <div className="sn-card-icon w-11 h-11 rounded-xl bg-emerald-50 text-[#006A4E] flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
                       </div>
                       <span className="text-xs font-semibold text-slate-500">{suite.meta}</span>
@@ -229,11 +229,11 @@ export default function HomeDashboard({ onNavigate, lang = "bn" }: HomeDashboard
                 key={tool.id}
                 type="button"
                 onClick={() => onNavigate(tool.id)}
-                className="bg-white border border-slate-200 hover:border-[#006A4E] rounded-2xl p-5 text-left transition-colors cursor-pointer flex flex-col justify-between group"
+                className="bg-white border border-slate-200 hover:border-[#006A4E] rounded-2xl p-5 text-left sn-card cursor-pointer flex flex-col justify-between group"
               >
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-50 text-[#006A4E] flex items-center justify-center shrink-0 transition-colors">
+                    <div className="sn-card-icon w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-50 text-[#006A4E] flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-medium text-slate-500 truncate">{tool.meta}</span>

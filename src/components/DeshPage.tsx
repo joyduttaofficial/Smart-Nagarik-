@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEscapeKey } from "./ui/Motion";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import mapGeoData from "../data/bangladeshMapGeo.json";
@@ -99,6 +100,7 @@ export default function DeshPage({
   const [officeCategoryFilter, setOfficeCategoryFilter] = useState<string>("all");
   const [govtSearch, setGovtSearch] = useState<string>("");
   const [detailModalItem, setDetailModalItem] = useState<DeshHealthItem | null>(null);
+  useEscapeKey(!!detailModalItem, () => setDetailModalItem(null));
 
   // Live Firestore collections (merged with verified seed baseline)
   const [liveDivisions, setLiveDivisions] = useState<DeshDivision[]>([]);
@@ -1548,11 +1550,11 @@ export default function DeshPage({
       {/* Hospital Details Modal */}
       {detailModalItem && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="sn-modal-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+          <div className="sn-modal-panel bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-[#006A4E]">

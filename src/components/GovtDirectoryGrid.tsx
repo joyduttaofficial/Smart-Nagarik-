@@ -97,7 +97,7 @@ export default function GovtDirectoryGrid({ onBookmarkToggle, bookmarkedIds = []
           return (
             <div
               key={service.id}
-              className="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-[#006A4E] hover:shadow-[0_8px_30px_rgb(0,106,78,0.08)] transition-all duration-300 flex flex-col justify-between group relative"
+              className="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-[#006A4E] sn-card flex flex-col justify-between group relative"
             >
               <div className="space-y-3">
                 {/* TOP SEAL BADGE & BOOKMARK STAR */}

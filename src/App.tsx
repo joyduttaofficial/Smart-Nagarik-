@@ -30,6 +30,8 @@ import { auth, db } from "./lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, query, orderBy, limit, onSnapshot, doc, getDoc } from "firebase/firestore";
 import AppLogo from "./components/AppLogo";
+import { PageTransition, SectionReveal, ScreenSkeleton } from "./components/ui/Motion";
+import { useMotionPreference } from "./lib/motion";
 import {
   MessageSquare,
   PhoneCall,
@@ -54,6 +56,7 @@ interface Announcement {
 }
 
 export default function App() {
+  const [motionPref, motionReduced, setMotionPref] = useMotionPreference();
   const [user, setUser] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [showAuth, setShowAuth] = useState<boolean>(false);
@@ -414,6 +417,7 @@ export default function App() {
               return (
                 <button
                   key={idx}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => {
                     setActiveTab(nav.id);
                     setHomeSubView(nav.sub);
@@ -575,13 +579,8 @@ export default function App() {
               </div>
             )}
 
-            <Suspense
-              fallback={
-                <div className="py-16 flex justify-center" role="status" aria-live="polite">
-                  <div className="w-8 h-8 border-4 border-slate-200 border-t-[#006A4E] rounded-full animate-spin" />
-                </div>
-              }
-            >
+            <Suspense fallback={<ScreenSkeleton label={lang === "bn" ? "লোড হচ্ছে..." : "Loading..."} />}>
+            <PageTransition viewKey={`${activeTab}:${homeSubView ?? ""}`} className="space-y-6">
             {/* Active View Routing */}
             {activeTab === "admin" && isAdmin && (
               <AdminPanel user={user} lang={lang} initialSubTab={adminInitialTab} />
@@ -611,11 +610,13 @@ export default function App() {
                     onOpenDemoVideo={() => setActiveTab("ai_chat")}
                   />
 
-                  <HomeDashboard lang={lang} onNavigate={navigateHomeSub} userName={userName} />
+                  <SectionReveal>
+                    <HomeDashboard lang={lang} onNavigate={navigateHomeSub} userName={userName} />
+                  </SectionReveal>
 
-                  <div className="pt-2">
+                  <SectionReveal className="pt-2">
                     <GovtDirectoryGrid lang={lang} />
-                  </div>
+                  </SectionReveal>
                 </>
               ) : (
                 <div className="space-y-4">
@@ -739,6 +740,7 @@ export default function App() {
 
             {activeTab === "profile" && <ProfileSettings user={user} onLogout={handleLogout} />}
 
+            </PageTransition>
             </Suspense>
 
             {/* Quiet Clean Footer with Secondary Links & Optional Admin Access */}
@@ -771,6 +773,21 @@ export default function App() {
                     className="hover:text-rose-600 cursor-pointer"
                   >
                     {lang === "bn" ? "জরুরি হেল্পলাইন ৯৯৯" : "Emergency 999"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={motionReduced}
+                    onClick={() => setMotionPref(motionReduced ? "full" : "reduce")}
+                    title={
+                      motionPref === "system"
+                        ? lang === "bn" ? "ডিভাইসের সেটিং অনুযায়ী" : "Following your device setting"
+                        : undefined
+                    }
+                    className="hover:text-[#006A4E] cursor-pointer"
+                  >
+                    {motionReduced
+                      ? lang === "bn" ? "অ্যানিমেশন চালু করুন" : "Turn animations on"
+                      : lang === "bn" ? "অ্যানিমেশন কমান" : "Reduce animations"}
                   </button>
                 </div>
 
@@ -831,6 +848,7 @@ export default function App() {
           return (
             <button
               key={item.label}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => {
                 setActiveTab(item.id);
                 setHomeSubView(item.sub);

@@ -4,7 +4,6 @@ import { postApiJson } from "../lib/apiClient";
 import { 
   Send, 
   Sparkles, 
-  Loader2, 
   RefreshCw, 
   Volume2, 
   ShieldAlert, 
@@ -14,8 +13,12 @@ import {
   X, 
   CheckCircle2,
   ChevronRight,
-  Info
+  Info,
+  Copy,
+  Check,
+  Square
 } from "lucide-react";
+import { TypingIndicator } from "./ui/Motion";
 
 interface ChatAssistantProps {
   lang?: "bn" | "en";
@@ -24,6 +27,41 @@ interface ChatAssistantProps {
 export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
   const isEn = lang === "en";
   const t = (en: string, bn: string) => (isEn ? en : bn);
+
+  // Copy and read-aloud actions on assistant answers
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const plainText = (md: string) => md.replace(/[*#_`>]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+
+  const handleCopy = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(plainText(content));
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+    } catch {
+      /* clipboard can be blocked; nothing else to do */
+    }
+  };
+
+  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+  const handleSpeak = (id: string, content: string) => {
+    if (!canSpeak) return;
+    window.speechSynthesis.cancel();
+    if (speakingId === id) {
+      setSpeakingId(null);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(plainText(content));
+    utterance.lang = /[\u0980-\u09FF]/.test(content) ? "bn-BD" : "en-US";
+    utterance.onend = () => setSpeakingId((cur) => (cur === id ? null : cur));
+    utterance.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
+    setSpeakingId(id);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  useEffect(() => () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  }, []);
 
   const getWelcomeContent = (targetLang: "bn" | "en") =>
     targetLang === "en"
@@ -429,7 +467,7 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex items-start gap-3 max-w-[85%] ${
+            className={`sn-msg-in flex items-start gap-3 max-w-[85%] ${
               msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
             }`}
           >
@@ -461,33 +499,58 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
                   formatResponse(msg.content)
                 )}
               </div>
-              <p
-                className={`text-[10px] text-slate-400 font-mono ${
-                  msg.role === "user" ? "text-right" : "text-left"
+              <div
+                className={`flex items-center gap-3 ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                {msg.timestamp}
-              </p>
+                <p className="text-[10px] text-slate-400 font-mono">{msg.timestamp}</p>
+                {msg.role !== "user" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(msg.id, msg.content)}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-[#006A4E] cursor-pointer"
+                      aria-label={t("Copy answer", "উত্তর কপি করুন")}
+                    >
+                      {copiedId === msg.id ? <Check className="w-3 h-3 text-[#006A4E]" /> : <Copy className="w-3 h-3" />}
+                      <span aria-live="polite">{copiedId === msg.id ? t("Copied", "কপি হয়েছে") : t("Copy", "কপি")}</span>
+                    </button>
+                    {canSpeak && (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(msg.id, msg.content)}
+                        aria-pressed={speakingId === msg.id}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-[#006A4E] cursor-pointer"
+                        aria-label={speakingId === msg.id ? t("Stop reading", "পড়া বন্ধ করুন") : t("Read answer aloud", "উত্তর শুনুন")}
+                      >
+                        {speakingId === msg.id ? <Square className="w-3 h-3 text-[#006A4E]" /> : <Volume2 className="w-3 h-3" />}
+                        <span>{speakingId === msg.id ? t("Stop", "থামান") : t("Listen", "শুনুন")}</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         ))}
 
         {loading && (
-          <div className="flex items-start gap-3 max-w-[80%] mr-auto">
+          <div className="sn-msg-in flex items-start gap-3 max-w-[80%] mr-auto">
             <div className="w-8 h-8 rounded-full bg-[#006A4E] flex items-center justify-center shrink-0 shadow-sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
             </div>
             <div className="p-4 bg-white border border-slate-200 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-2">
-              <Loader2 className="w-4 h-4 text-[#006A4E] animate-spin" />
+              <TypingIndicator />
               <span className="text-xs text-slate-500 font-medium">{t("Preparing Smart Nagorik answer...", "স্মার্ট নাগরিক উত্তর প্রস্তুত করছে...")}</span>
             </div>
           </div>
         )}
 
         {error && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between gap-3 max-w-[85%] mx-auto">
+          <div role="alert" className="sn-msg-in p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between gap-3 max-w-[85%] mx-auto">
             <div className="flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
               <span>{error}</span>
