@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
+import { DISTRICTS_BD } from "./src/data/bangladeshDistrictsData";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
 dotenv.config();
@@ -958,6 +959,80 @@ app.all("/api/*", (req, res) => {
   res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.path}` });
 });
 
+
+// ---------------------------------------------------------------------------
+// Search engine and AI crawler files
+// ---------------------------------------------------------------------------
+const SITE_URL = (process.env.APP_URL || "https://smartnagorik.moderninnovix.com").replace(/\/+$/, "");
+
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+Disallow: /api/
+
+# AI assistants and search crawlers are welcome to read the public pages.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+
+function buildSitemapXml(): string {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: `${SITE_URL}/`, priority: "1.0" },
+    { loc: `${SITE_URL}/desh`, priority: "0.8" },
+    ...DISTRICTS_BD.map((d) => ({ loc: `${SITE_URL}/desh/${d.id}`, priority: "0.6" })),
+  ];
+  const body = urls
+    .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.priority}</priority></url>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+const LLMS_TXT = `# Smart Nagorik (স্মার্ট নাগরিক)
+
+> Smart Nagorik is a free, AI-powered citizen and small-business assistant for Bangladesh, built by Modern Innovix. It explains government services, citizen rights, tax and VAT, trade licences, land and legal matters in Bangla and English, and drafts common legal and official documents.
+
+The site is a single-page web app at ${SITE_URL}/. Most tools need JavaScript; this file summarises what it offers.
+
+## What people can do on Smart Nagorik
+
+- AI assistant: ask questions in Bangla or English about government services, laws and procedures in Bangladesh.
+- Government service guides: step-by-step guides for NID, passport, birth registration, trade licence, TIN and other services, plus a directory of government offices and websites.
+- Document drafter: AI drafts of applications, complaints, agreements and other official letters.
+- Tax and VAT calculator: estimate personal income tax and VAT for Bangladesh.
+- Land and property hub: land records, mutation (namjari), khatian and property-related guidance.
+- Bangladesh law hub and legal glossary: plain-language explanations of common laws and legal terms.
+- Smart document reader: scan a document or form for risks and missing fields.
+- Civic grievance: help writing and filing complaints to the right authority.
+- Health guide and emergency helplines: national helplines (999, ambulance, fire, women and child support) and an emergency SOS button.
+- Cyber shield: guidance on scams, online fraud and digital safety.
+- Agriculture and SME hub: crop disease checks and support for farmers and small businesses.
+- Desh district pages: verified local information for each of Bangladesh's 64 districts.
+
+## Pages
+
+- [Home](${SITE_URL}/): all tools and the government service directory.
+- [District information (Desh)](${SITE_URL}/desh): local offices, police, fire service, hospitals and emergency contacts by district, e.g. [Dhaka](${SITE_URL}/desh/dhaka).
+- [Sitemap](${SITE_URL}/sitemap.xml)
+
+## About
+
+- Built and run by Modern Innovix, Bangladesh: https://moderninnovix.com
+- Languages: Bangla (default) and English.
+- Smart Nagorik gives general information, not official government decisions or legal advice.
+`;
+
 // Serve static assets and Vite middleware
 async function setupServer() {
   const isTsxDev =
@@ -977,19 +1052,59 @@ async function setupServer() {
     });
     app.use(vite.middlewares);
   } else {
+    // Files for search engines and AI crawlers. Without these routes the SPA
+    // fallback below answered them with the HTML shell.
+    app.get("/robots.txt", (_req, res) => {
+      res.type("text/plain").set("Cache-Control", "public, max-age=3600");
+      res.send(ROBOTS_TXT);
+    });
+    app.get("/sitemap.xml", (_req, res) => {
+      res.type("application/xml").set("Cache-Control", "public, max-age=3600");
+      res.send(buildSitemapXml());
+    });
+    app.get("/llms.txt", (_req, res) => {
+      res.type("text/plain; charset=utf-8").set("Cache-Control", "public, max-age=3600");
+      res.send(LLMS_TXT);
+    });
+
     app.use(
       express.static(distPath, {
+        index: false,
         setHeaders: (res, filePath) => {
-          if (filePath.endsWith("index.html")) {
+          const rel = path.relative(distPath, filePath).split(path.sep).join("/");
+          if (rel === "index.html") {
             res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+          } else if (/^assets\/[^/]+-[0-9A-Za-z_-]{8}\.(js|css)$/.test(rel)) {
+            // Vite puts a content hash in these names, so they never change.
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=86400");
           }
         },
       })
     );
-    app.get("*", (_req, res) => {
+
+    // A missing file (old asset hash, typo) is a 404, not the HTML shell.
+    app.use((req, res, next) => {
+      if (req.path.startsWith("/assets/") || /\.[a-z0-9]{2,5}$/i.test(req.path)) {
+        return res.status(404).type("text/plain").send("Not found");
+      }
+      next();
+    });
+
+    app.get("*", (req, res) => {
       if (fs.existsSync(distIndexPath)) {
         res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        res.sendFile(distIndexPath);
+        // Each district page is its own canonical URL; everything else is the homepage.
+        const clean = req.path.replace(/\/+$/, "").toLowerCase();
+        const slug = clean.startsWith("/desh/") ? clean.slice(6) : "";
+        const canonicalPath =
+          clean === "/desh" ? "/desh" : DISTRICTS_BD.some((d) => d.id === slug) ? `/desh/${slug}` : "/";
+        const html = fs
+          .readFileSync(distIndexPath, "utf8")
+          .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${SITE_URL}${canonicalPath}$2`)
+          .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${SITE_URL}${canonicalPath}$2`);
+        res.type("html").send(html);
       } else {
         res.status(503).send("Frontend build (dist/index.html) not found. Please run npm run build.");
       }

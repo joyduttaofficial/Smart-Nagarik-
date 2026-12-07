@@ -1,27 +1,29 @@
-import React, { useState, useEffect, useRef } from "react";
-import ChatAssistant from "./components/ChatAssistant";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import HomeDashboard from "./components/HomeDashboard";
-import DocumentDrafter from "./components/DocumentDrafter";
-import ServiceGuides from "./components/ServiceGuides";
-import EmergencyHelplines from "./components/EmergencyHelplines";
-import TaxCalculator from "./components/TaxCalculator";
 import LoginScreen from "./components/LoginScreen";
-import AdminPanel from "./components/AdminPanel";
-import HealthcareGuide from "./components/HealthcareGuide";
 import EmergencySOS from "./components/EmergencySOS";
-import CyberShield from "./components/CyberShield";
-import CivicGrievance from "./components/CivicGrievance";
-import AgriSmeHub from "./components/AgriSmeHub";
-import SmartDocumentReader from "./components/SmartDocumentReader";
-import DigitalLocker from "./components/DigitalLocker";
-import ProfileSettings from "./components/ProfileSettings";
 import GovtDirectoryGrid from "./components/GovtDirectoryGrid";
-import AboutUsPage from "./components/AboutUsPage";
-import ContactUsPage from "./components/ContactUsPage";
 import SmartNagorikHero from "./components/SmartNagorikHero";
-import LandPropertyHub from "./components/LandPropertyHub";
-import BangladeshLawHub from "./components/BangladeshLawHub";
-import DeshPage from "./components/DeshPage";
+// Screens other than the homepage load on demand, so the first visit only
+// downloads what the homepage needs (recharts, for example, is admin-only).
+const ChatAssistant = lazy(() => import("./components/ChatAssistant"));
+const DocumentDrafter = lazy(() => import("./components/DocumentDrafter"));
+const ServiceGuides = lazy(() => import("./components/ServiceGuides"));
+const EmergencyHelplines = lazy(() => import("./components/EmergencyHelplines"));
+const TaxCalculator = lazy(() => import("./components/TaxCalculator"));
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
+const HealthcareGuide = lazy(() => import("./components/HealthcareGuide"));
+const CyberShield = lazy(() => import("./components/CyberShield"));
+const CivicGrievance = lazy(() => import("./components/CivicGrievance"));
+const AgriSmeHub = lazy(() => import("./components/AgriSmeHub"));
+const SmartDocumentReader = lazy(() => import("./components/SmartDocumentReader"));
+const DigitalLocker = lazy(() => import("./components/DigitalLocker"));
+const ProfileSettings = lazy(() => import("./components/ProfileSettings"));
+const AboutUsPage = lazy(() => import("./components/AboutUsPage"));
+const ContactUsPage = lazy(() => import("./components/ContactUsPage"));
+const LandPropertyHub = lazy(() => import("./components/LandPropertyHub"));
+const BangladeshLawHub = lazy(() => import("./components/BangladeshLawHub"));
+const DeshPage = lazy(() => import("./components/DeshPage"));
 import { DISTRICTS_BD } from "./data/bangladeshDistrictsData";
 import { startSessionTracker, stopSessionTracker, trackSectionVisit } from "./lib/analyticsTracker";
 import { auth, db } from "./lib/firebase";
@@ -573,6 +575,13 @@ export default function App() {
               </div>
             )}
 
+            <Suspense
+              fallback={
+                <div className="py-16 flex justify-center" role="status" aria-live="polite">
+                  <div className="w-8 h-8 border-4 border-slate-200 border-t-[#006A4E] rounded-full animate-spin" />
+                </div>
+              }
+            >
             {/* Active View Routing */}
             {activeTab === "admin" && isAdmin && (
               <AdminPanel user={user} lang={lang} initialSubTab={adminInitialTab} />
@@ -729,6 +738,8 @@ export default function App() {
             {activeTab === "locker" && <DigitalLocker lang={lang} />}
 
             {activeTab === "profile" && <ProfileSettings user={user} onLogout={handleLogout} />}
+
+            </Suspense>
 
             {/* Quiet Clean Footer with Secondary Links & Optional Admin Access */}
             <footer className="bg-white border border-slate-200 py-6 px-6 rounded-2xl text-left space-y-5">
