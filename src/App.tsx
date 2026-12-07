@@ -18,6 +18,8 @@ const CivicGrievance = lazy(() => import("./components/CivicGrievance"));
 const AgriSmeHub = lazy(() => import("./components/AgriSmeHub"));
 const SmartDocumentReader = lazy(() => import("./components/SmartDocumentReader"));
 const DigitalLocker = lazy(() => import("./components/DigitalLocker"));
+const ApplicationTracker = lazy(() => import("./components/ApplicationTracker"));
+const OpenDataPanel = lazy(() => import("./components/OpenDataPanel"));
 const ProfileSettings = lazy(() => import("./components/ProfileSettings"));
 const AboutUsPage = lazy(() => import("./components/AboutUsPage"));
 const ContactUsPage = lazy(() => import("./components/ContactUsPage"));
@@ -31,6 +33,7 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, query, orderBy, limit, onSnapshot, doc, getDoc } from "firebase/firestore";
 import AppLogo from "./components/AppLogo";
 import { PageTransition, SectionReveal, ScreenSkeleton } from "./components/ui/Motion";
+import { runTrackerReminder } from "./lib/tracker";
 import { useMotionPreference } from "./lib/motion";
 import {
   MessageSquare,
@@ -84,6 +87,13 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("app_lang", lang);
   }, [lang]);
+
+  // Automation: daily follow-up reminder for the application tracker (only
+  // if the citizen turned browser notifications on in the tracker).
+  useEffect(() => {
+    runTrackerReminder(lang);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sync URL & SEO metadata for /desh route
   useEffect(() => {
@@ -361,6 +371,18 @@ export default function App() {
     : lang === "bn"
     ? "অতিথি নাগরিক"
     : "Guest Citizen";
+
+  // Called by the AI Agent after the citizen confirms an action.
+  const handleAgentNavigate = (target: string, districtId?: string) => {
+    if (target === "desh") {
+      if (districtId) setDeshDistrictId(districtId);
+      setActiveTab("desh");
+      setHomeSubView(null);
+    } else {
+      navigateHomeSub(target);
+    }
+    window.scrollTo({ top: 0 });
+  };
 
   const navigateHomeSub = (id: string) => {
     if (id === "ai_chat" || id === "sos" || id === "about" || id === "contact") {
@@ -644,6 +666,8 @@ export default function App() {
                   {homeSubView === "document" && <SmartDocumentReader lang={lang} />}
                   {homeSubView === "grievance" && <CivicGrievance lang={lang} />}
                   {homeSubView === "locker" && <DigitalLocker lang={lang} />}
+                  {homeSubView === "tracker" && <ApplicationTracker lang={lang} />}
+                  {homeSubView === "open_data" && <OpenDataPanel lang={lang} />}
                 </div>
               ))}
 
@@ -681,7 +705,7 @@ export default function App() {
                 >
                   {lang === "bn" ? "← হোমপেজে ফিরে যান" : "← Back to Homepage"}
                 </button>
-                <ChatAssistant lang={lang} />
+                <ChatAssistant lang={lang} onNavigate={handleAgentNavigate} />
               </div>
             )}
 

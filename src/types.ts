@@ -3,6 +3,8 @@ export interface Message {
   role: "user" | "model";
   content: string;
   timestamp: string;
+  /** Actions the AI Agent proposed with this answer (agent mode only). */
+  actions?: import("./components/AgentActions").AgentAction[];
 }
 
 export interface ChatHistoryItem {

@@ -5,6 +5,9 @@ import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { DISTRICTS_BD } from "./src/data/bangladeshDistrictsData";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
+import { AGENT_FUNCTIONS, AGENT_INSTRUCTION, validateAgentCalls } from "./server/agent";
+import { startOpenDataSync, getOpenData, getOpenDataStatus } from "./server/openData";
+import { securityHeaders, rateLimit, limitTextFields, requestMetrics, getMetricsSnapshot } from "./server/security";
 
 dotenv.config();
 
@@ -28,6 +31,9 @@ function getCliPort(): number {
 
 const app = express();
 app.set("trust proxy", true);
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(requestMetrics);
 const PORT = Number(process.env.PORT) || getCliPort() || 3000;
 
 function isAllowedCorsOrigin(origin: string | undefined, hostHeader: string | undefined): boolean {
@@ -88,6 +94,22 @@ app.use("/api", (req, res, next) => {
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
+
+// Rate limits: a general ceiling for the API, a stricter one for the AI
+// endpoints (each call costs Gemini quota) and for admin actions.
+const AI_ROUTES = [
+  "/api/chat",
+  "/api/agent",
+  "/api/draft",
+  "/api/scan",
+  "/api/grievance",
+  "/api/agri",
+  "/api/doc-reader",
+  "/api/admin/suggest-upgrades",
+];
+app.use("/api", rateLimit("api", 120, 60_000));
+app.use(AI_ROUTES, rateLimit("ai-minute", 20, 60_000), rateLimit("ai-day", 400, 24 * 60 * 60_000), limitTextFields(20_000));
+app.use("/api/admin", rateLimit("admin", 20, 60_000));
 
 function getGeminiApiKey(): string {
   return (
@@ -201,6 +223,24 @@ async function getVerifiedEmailFromIdToken(idToken: string, apiKey: string): Pro
     return null;
   }
 }
+
+// System health for the admin panel: uptime, memory, API traffic, errors and
+// background jobs. Super admins only (verified Firebase ID token).
+app.get("/api/admin/system-health", async (req, res) => {
+  const firebaseApiKey = getFirebaseApiKey();
+  const authHeader = req.get("authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const callerEmail = firebaseApiKey ? await getVerifiedEmailFromIdToken(idToken, firebaseApiKey) : null;
+  if (!callerEmail) return res.status(401).json({ error: "UNAUTHENTICATED" });
+  if (!SUPER_ADMIN_EMAILS.includes(callerEmail)) return res.status(403).json({ error: "FORBIDDEN" });
+
+  return res.json({
+    ...getMetricsSnapshot(),
+    aiConfigured: Boolean(getGeminiApiKey()),
+    openData: getOpenDataStatus(),
+    checkedAt: new Date().toISOString(),
+  });
+});
 
 // Administrative user creation proxy to Firebase Auth without signing out current admin.
 // Only signed-in super admins may call it.
@@ -442,6 +482,75 @@ async function safeGenerateContent(options: { model: string; contents: any; conf
 
   throw lastError || new Error("AI service temporarily busy.");
 }
+
+// AI Agent: answers like /api/chat but may also propose actions (open a tool,
+// open a district, prepare a grievance, call a helpline, add a tracker item).
+// Proposals are validated in server/agent.ts and only carried out in the
+// browser after the citizen confirms each one.
+app.post("/api/agent", async (req, res) => {
+  const { message, history, lang } = req.body || {};
+  if (!message || typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: "Message is required." });
+  }
+
+  try {
+    checkApiKey();
+
+    const contents: any[] = [];
+    if (Array.isArray(history)) {
+      history.slice(-12).forEach((h: any) => {
+        if (h?.content && typeof h.content === "string" && h.content.trim()) {
+          contents.push({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.content.trim().slice(0, 4000) }] });
+        }
+      });
+    }
+    contents.push({ role: "user", parts: [{ text: message.trim() }] });
+
+    const langHint =
+      lang === "en" ? "\nUser UI language preference: English (reply in English unless the user wrote in Bengali)." : "";
+
+    const response = await safeGenerateContent({
+      model: "gemini-4-hydrogen",
+      contents,
+      timeoutMs: 14000,
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION + AGENT_INSTRUCTION + langHint,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        tools: [{ functionDeclarations: AGENT_FUNCTIONS }],
+      },
+    });
+
+    const actions = validateAgentCalls(response.functionCalls as any);
+    let text = "";
+    try {
+      text = response.text?.trim() || "";
+    } catch {
+      text = "";
+    }
+    if (!text && actions.length === 0) {
+      return res.status(502).json({ error: "Empty response from AI model. Please try again." });
+    }
+    if (!text) {
+      text =
+        lang === "en"
+          ? "Here is what I can do for you. Please review and confirm below:"
+          : "আপনার জন্য নিচের কাজটি প্রস্তুত করেছি। দয়া করে দেখে নিশ্চিত করুন:";
+    }
+    return res.json({ text, actions });
+  } catch (error: any) {
+    console.error("Agent API error:", String(error?.message || error).slice(0, 200));
+    const formatted = formatGeminiApiError(error);
+    return res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+// Public open data (World Bank / BBS national statistics), cached on the server.
+app.get("/api/open-data/indicators", async (_req, res) => {
+  const data = await getOpenData();
+  if (!data) return res.status(503).json({ error: "Open data is not available right now. Please try again later." });
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  return res.json(data);
+});
 
 // 1. Chat API Endpoint (Google Gemini powered universal Q&A)
 app.post("/api/chat", async (req, res) => {
@@ -1114,6 +1223,8 @@ async function setupServer() {
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Smart Nagorik Backend running on http://localhost:${PORT} (mode=${isProduction ? "production" : "development"})`);
   });
+  // Background job: keep the open-data cache fresh (loads from disk, refreshes daily).
+  startOpenDataSync(__dirname);
 }
 
 setupServer();

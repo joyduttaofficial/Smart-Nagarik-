@@ -16,9 +16,8 @@ import {
   HelpCircle,
   TrendingDown
 } from "lucide-react";
-import { db } from "../lib/firebase";
 import { postApiJson } from "../lib/apiClient";
-import { collection, addDoc, query, orderBy, onSnapshot, limit } from "firebase/firestore";
+import { useLocalHistory } from "../lib/localHistory";
 
 interface ScanLog {
   id?: string;
@@ -46,21 +45,11 @@ export default function SmartDocumentReader() {
   const [verifyLoading, setVerifyLoading] = useState(false);
 
   // Cloud Persistence scanning logs
-  const [scanLogs, setScanLogs] = useState<ScanLog[]>([]);
+  // Private to this device (was a shared Firestore list that every visitor could read).
+  const [scanLogs, addScanLog] = useLocalHistory<ScanLog>("sn-contract-scans");
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    const q = query(collection(db, "contract_scans"), orderBy("date", "desc"), limit(10));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const logs: ScanLog[] = [];
-      snapshot.forEach((doc) => {
-        logs.push({ id: doc.id, ...doc.data() } as ScanLog);
-      });
-      setScanLogs(logs);
-    });
-    return () => unsubscribe();
-  }, []);
 
   // Handle general file change
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, isVerification: boolean) => {
@@ -102,7 +91,7 @@ export default function SmartDocumentReader() {
       setRiskResult(data.result);
 
       // Save to Firebase durably
-      await addDoc(collection(db, "contract_scans"), {
+      addScanLog({
         type: "agreement",
         title: agreementType === "rent" ? "বাসা ভাড়া চুক্তিপত্র স্ক্যান" : agreementType === "employment" ? "চাকরির নিয়োগপত্র স্ক্যান" : "দোকান চুক্তিপত্র স্ক্যান",
         date: new Date().toLocaleDateString("bn-BD"),
@@ -144,7 +133,7 @@ export default function SmartDocumentReader() {
       setVerificationResult(data.result);
 
       // Save to Firebase durably
-      await addDoc(collection(db, "contract_scans"), {
+      addScanLog({
         type: "verification",
         title: "সরকারি ফর্ম ক্রস-চেক ও যাচাই",
         date: new Date().toLocaleDateString("bn-BD"),

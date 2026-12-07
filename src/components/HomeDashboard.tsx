@@ -14,7 +14,9 @@ import {
   PhoneCall,
   ArrowRight,
   Compass,
-  Volume2
+  Volume2,
+  ListChecks,
+  BarChart3
 } from "lucide-react";
 
 interface HomeDashboardProps {
@@ -143,6 +145,20 @@ export default function HomeDashboard({ onNavigate, lang = "bn" }: HomeDashboard
       meta: t("999 · 16263 · 109 · 16122", "পুলিশ · স্বাস্থ্য · নারী সহায়তা · ভূমি"),
       desc: t("Instant access to Bangladesh emergency numbers and live location SOS trigger.", "জাতীয় জরুরি সেবা ৯৯৯, স্বাস্থ্য বাতায়ন ও ভূমি হটলাইন ১৬১২২ এক ক্লিকে।"),
       icon: PhoneCall
+    },
+    {
+      id: "tracker",
+      title: t("Application Tracker & Reminders", "আবেদন ট্র্যাকার ও রিমাইন্ডার"),
+      meta: t("Passport · NID · Licence · Follow-up", "পাসপোর্ট · এনআইডি · লাইসেন্স · ফলো-আপ"),
+      desc: t("Track the status of your government applications and get follow-up reminders, privately in your browser.", "সরকারি আবেদনের অবস্থা ট্র্যাক করুন ও ফলো-আপ রিমাইন্ডার পান, সম্পূর্ণ আপনার ব্রাউজারেই।"),
+      icon: ListChecks
+    },
+    {
+      id: "open_data",
+      title: t("Bangladesh Open Data Statistics", "এক নজরে বাংলাদেশ: ওপেন ডেটা"),
+      meta: t("Population · GDP · Inflation · Literacy", "জনসংখ্যা · জিডিপি · মূল্যস্ফীতি · সাক্ষরতা"),
+      desc: t("Latest official national statistics from public open data, updated automatically every day.", "পাবলিক ওপেন ডেটা থেকে সর্বশেষ সরকারি জাতীয় পরিসংখ্যান, প্রতিদিন স্বয়ংক্রিয়ভাবে হালনাগাদ।"),
+      icon: BarChart3
     },
     {
       id: "about",

@@ -16,17 +16,43 @@ import {
   Info,
   Copy,
   Check,
-  Square
+  Square,
+  Bot
 } from "lucide-react";
 import { TypingIndicator } from "./ui/Motion";
+import AgentActions, { AgentAction, AgentNavigate } from "./AgentActions";
 
 interface ChatAssistantProps {
   lang?: "bn" | "en";
+  /** Lets the AI Agent open tools after the citizen confirms. */
+  onNavigate?: AgentNavigate;
 }
 
-export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
+const AGENT_MODE_KEY = "sn-agent-mode";
+
+export default function ChatAssistant({ lang = "bn", onNavigate }: ChatAssistantProps) {
   const isEn = lang === "en";
   const t = (en: string, bn: string) => (isEn ? en : bn);
+
+  // Agent mode (opt-in): the AI may propose actions, each needing confirmation.
+  const [agentMode, setAgentMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AGENT_MODE_KEY) === "on";
+    } catch {
+      return false;
+    }
+  });
+  const toggleAgentMode = () => {
+    setAgentMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(AGENT_MODE_KEY, next ? "on" : "off");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   // Copy and read-aloud actions on assistant answers
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -295,17 +321,21 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
           content: msg.content,
         }));
 
-      const { ok, data } = await postApiJson<{ text?: string }>("/api/chat", {
-        message: cleanText,
-        history,
-        lang,
-      });
+      const { ok, data } = await postApiJson<{ text?: string; actions?: AgentAction[] }>(
+        agentMode ? "/api/agent" : "/api/chat",
+        {
+          message: cleanText,
+          history,
+          lang,
+        }
+      );
 
       if (ok && data?.text) {
         const assistantMessage: Message = {
           id: Math.random().toString(),
           role: "model",
           content: data.text,
+          actions: agentMode && Array.isArray(data.actions) ? data.actions : undefined,
           timestamp: new Date().toLocaleTimeString(isEn ? "en-US" : "bn-BD", { hour: "2-digit", minute: "2-digit" }),
         };
         setMessages((prev) => [...prev, assistantMessage]);
@@ -417,7 +447,7 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
     <div className="flex flex-col h-[650px] bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs relative">
       
       {/* Header bar */}
-      <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-[#006A4E] rounded-lg flex items-center justify-center text-white text-base font-bold shadow-xs">
             🇧🇩
@@ -429,7 +459,24 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:gap-1.5 max-sm:w-full max-sm:justify-end">
+          <button
+            type="button"
+            onClick={toggleAgentMode}
+            aria-pressed={agentMode}
+            title={t(
+              "Agent mode: the AI can suggest actions (open a tool, file a grievance, add a reminder). Nothing happens without your confirmation.",
+              "এজেন্ট মোড: এআই কাজ প্রস্তাব করতে পারবে (টুল খোলা, অভিযোগ দাখিল, রিমাইন্ডার যোগ)। আপনার অনুমতি ছাড়া কিছুই হবে না।"
+            )}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer border transition-colors ${
+              agentMode
+                ? "bg-[#006A4E] text-white border-[#006A4E]"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+            }`}
+          >
+            <Bot className="w-3.5 h-3.5" />
+            <span>{t("Agent", "এজেন্ট")}</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowSuggestionsAlways((prev) => !prev)}
@@ -496,7 +543,12 @@ export default function ChatAssistant({ lang = "bn" }: ChatAssistantProps) {
                 {msg.role === "user" ? (
                   <p className="text-sm text-white leading-relaxed font-semibold">{msg.content}</p>
                 ) : (
-                  formatResponse(msg.content)
+                  <>
+                    {formatResponse(msg.content)}
+                    {msg.actions && msg.actions.length > 0 && (
+                      <AgentActions actions={msg.actions} lang={lang} onNavigate={onNavigate} />
+                    )}
+                  </>
                 )}
               </div>
               <div

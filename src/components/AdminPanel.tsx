@@ -56,6 +56,7 @@ import {
   Bookmark,
   MapPin
 } from "lucide-react";
+import SystemHealthPanel from "./SystemHealthPanel";
 import DeshAdminManager from "./DeshAdminManager";
 import { compressAndValidateImage } from "../lib/imageCompressor";
 import {
@@ -1692,7 +1693,8 @@ export default function AdminPanel({ user, lang = "bn", initialSubTab }: AdminPa
     { name: "User Audit", label: t("User Audit & Device Logs", "ইউজার লগ ও ডিভাইস অডিট"), icon: <Users className="w-4 h-4" /> },
     { name: "RBAC Controls", label: t("Admin Roles & RBAC", "এডমিন রোল ও RBAC"), icon: <Lock className="w-4 h-4" /> },
     { name: "Directory Database", label: t("Directory Database Editor", "নাগরিক ডিরেক্টরি এডিটর"), icon: <Building2 className="w-4 h-4" /> },
-    { name: "Security Action Logs", label: t("Security Action Logs", "নিরাপত্তা অ্যাকশন লগ"), icon: <ShieldAlert className="w-4 h-4" /> }
+    { name: "Security Action Logs", label: t("Security Action Logs", "নিরাপত্তা অ্যাকশন লগ"), icon: <ShieldAlert className="w-4 h-4" /> },
+    { name: "System Health", label: t("System Health & API", "সিস্টেম হেলথ ও এপিআই"), icon: <Activity className="w-4 h-4" /> }
   ];
 
   const activeNavObj = navTabs.find((n) => n.name === activeSubTab);
@@ -1778,6 +1780,7 @@ export default function AdminPanel({ user, lang = "bn", initialSubTab }: AdminPa
                 {activeSubTab === "RBAC Controls" && t("Role-Based Admin Access Control (RBAC)", "রোল ভিত্তিক এডমিন ও এক্সেস কন্ট্রোল (RBAC)")}
                 {activeSubTab === "Directory Database" && t("Citizen Directory Database Editor", "সরকারি নাগরিক ডিরেক্টরি ডেটাবেস সম্পাদক")}
                 {activeSubTab === "Security Action Logs" && t("Security Action Logs & Audit History", "নিরাপত্তা ক্রিয়াকলাপ লগ ও অডিট হিস্ট্রি")}
+                {activeSubTab === "System Health" && t("Server Uptime, API Traffic, Errors & Background Jobs", "সার্ভার, এপিআই ট্রাফিক, ত্রুটি ও স্বয়ংক্রিয় কাজের অবস্থা")}
               </h1>
             </div>
 
@@ -4531,6 +4534,8 @@ export default function AdminPanel({ user, lang = "bn", initialSubTab }: AdminPa
             )}
 
             {/* SUBVIEW 10: SECURITY ACTION LOGS */}
+            {activeSubTab === "System Health" && <SystemHealthPanel lang={lang} />}
+
             {activeSubTab === "Security Action Logs" && (
               <div className="space-y-6 text-left">
                 <div className="bg-white border border-slate-200 p-4 flex items-center justify-between shadow-3xs rounded-2xl">

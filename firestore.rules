@@ -52,8 +52,11 @@ service cloud.firestore {
     }
 
     // Analytics Sessions (Real-time tracking for guests and logged-in users)
+    // Visitors write their own session; only super admins may read (sessions
+    // can contain a signed-in user's email).
     match /analytics_sessions/{sessionId} {
-      allow read, write: if true;
+      allow create, update: if isValidId(sessionId);
+      allow read, delete: if isSuperAdmin();
     }
 
     // User Logs (Device details, IP auditing)
@@ -96,11 +99,20 @@ service cloud.firestore {
     }
 
     // Civic Grievances
+    // Public list, but only admins may change or delete a filed grievance,
+    // and new ones must be a sensible size.
     match /grievances/{grievanceId} {
-      allow create: if true;
-      allow read, update: if true;
-      allow delete: if isSuperAdmin();
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['category', 'description', 'areaName', 'authorityType', 'date', 'analysisResult', 'status', 'source']) &&
+        request.resource.data.description is string && request.resource.data.description.size() <= 2000 &&
+        request.resource.data.areaName is string && request.resource.data.areaName.size() <= 200 &&
+        request.resource.data.analysisResult is string && request.resource.data.analysisResult.size() <= 20000;
+      allow update, delete: if isSuperAdmin();
     }
+
+    // contract_scans and crop_records are no longer written: those results are
+    // private and now stay on the citizen's own device. The catch-all above
+    // keeps both collections closed.
 
     // Government Hospital directory database
     match /hospitals/{hospitalId} {

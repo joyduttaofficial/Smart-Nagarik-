@@ -19,9 +19,8 @@ import {
   Phone,
   ArrowRight
 } from "lucide-react";
-import { db } from "../lib/firebase";
 import { postApiJson } from "../lib/apiClient";
-import { collection, addDoc, query, orderBy, onSnapshot, limit } from "firebase/firestore";
+import { useLocalHistory } from "../lib/localHistory";
 
 interface CropRecord {
   id?: string;
@@ -40,7 +39,8 @@ export default function AgriSmeHub() {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [diseaseResult, setDiseaseResult] = useState<string | null>(null);
-  const [cropHistory, setCropHistory] = useState<CropRecord[]>([]);
+  // Private to this device (was a shared Firestore list that every visitor could read).
+  const [cropHistory, addCropRecord] = useLocalHistory<CropRecord>("sn-crop-records");
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -58,18 +58,6 @@ export default function AgriSmeHub() {
     green_chili: { name: "কাঁচা মরিচ (Green Chili)", wholesale: 120, retail: 150, unit: "কেজি" }
   };
 
-  // Load Crop Scanning History from Firestore
-  useEffect(() => {
-    const q = query(collection(db, "crop_records"), orderBy("date", "desc"), limit(10));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const records: CropRecord[] = [];
-      snapshot.forEach((doc) => {
-        records.push({ id: doc.id, ...doc.data() } as CropRecord);
-      });
-      setCropHistory(records);
-    });
-    return () => unsubscribe();
-  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -112,7 +100,7 @@ export default function AgriSmeHub() {
       setDiseaseResult(data.result);
 
       // Save to Firebase Cloud Storage durably
-      await addDoc(collection(db, "crop_records"), {
+      addCropRecord({
         cropName: targetCrop || "শনাক্তকৃত ফসল",
         date: new Date().toLocaleDateString("bn-BD"),
         result: data.result,
