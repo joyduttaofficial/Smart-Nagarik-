@@ -29,6 +29,10 @@ export interface SiteConfig {
   gaMeasurementId?: string;
   /** Real, owned social profile URLs for Organization.sameAs. */
   sameAs: string[];
+  contactEmail: string;
+  contactPhone?: string;
+  /** Postal address as one line, only if the owner sets it. */
+  address?: string;
 }
 
 export function siteConfigFromEnv(siteUrl: string): SiteConfig {
@@ -41,6 +45,9 @@ export function siteConfigFromEnv(siteUrl: string): SiteConfig {
     yandexVerification: clean(process.env.YANDEX_VERIFICATION),
     // Only a GA4 id shape is accepted, so nothing else can be injected.
     gaMeasurementId: ga && /^G-[A-Z0-9]{4,15}$/.test(ga) ? ga : undefined,
+    contactEmail: clean(process.env.CONTACT_EMAIL) || "moderninnovix@gmail.com",
+    contactPhone: clean(process.env.CONTACT_PHONE),
+    address: clean(process.env.ORG_ADDRESS),
     sameAs: (process.env.SOCIAL_PROFILES || "")
       .split(",")
       .map((s) => s.trim())
@@ -220,7 +227,7 @@ export function gaSnippet(id: string): string {
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${id}",{anonymize_ip:true,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});</script>`;
 }
 
-export function organizationLd(siteUrl: string, sameAs: string[]) {
+export function organizationLd(siteUrl: string, cfg: Pick<SiteConfig, "sameAs" | "contactEmail" | "contactPhone" | "address">) {
   return {
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
@@ -228,7 +235,20 @@ export function organizationLd(siteUrl: string, sameAs: string[]) {
     url: "https://moderninnovix.com",
     founder: { "@type": "Person", name: "Joy Dutta" },
     areaServed: { "@type": "Country", name: "Bangladesh" },
-    ...(sameAs.length ? { sameAs } : {}),
+    email: cfg.contactEmail,
+    ...(cfg.contactPhone ? { telephone: cfg.contactPhone } : {}),
+    ...(cfg.address
+      ? { address: { "@type": "PostalAddress", streetAddress: cfg.address, addressCountry: "BD" } }
+      : {}),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: cfg.contactEmail,
+      ...(cfg.contactPhone ? { telephone: cfg.contactPhone } : {}),
+      url: `${siteUrl}/en/contact/`,
+      availableLanguage: ["bn", "en"],
+    },
+    ...(cfg.sameAs.length ? { sameAs: cfg.sameAs } : {}),
   };
 }
 
@@ -342,7 +362,7 @@ function shell(opts: {
 <title>${esc(opts.title)}</title>
 <meta name="description" content="${esc(opts.description)}">
 ${opts.noindex ? '<meta name="robots" content="noindex, follow">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
-${opts.canonical ? `<link rel="canonical" href="${opts.canonical}">` : ""}
+${opts.canonical ? `<link rel="canonical" href="${opts.canonical}">\n<link rel="alternate" type="text/markdown" href="${opts.canonical}index.md">` : ""}
 ${
   opts.alternates
     ? `<link rel="alternate" hreflang="bn-BD" href="${site}${opts.alternates.bn}">
@@ -393,7 +413,7 @@ ${opts.body}
 <div><h2>${t.footerAbout}</h2><ul>${footerList(FOOTER_ABOUT, lang)}</ul></div>
 <div><h2>${t.footerPolicies}</h2><ul>${footerList(FOOTER_POLICIES, lang)}</ul></div>
 </div>
-<p class="legal">${esc(t.independent)} ${t.builtBy} <a href="https://moderninnovix.com">Modern Innovix</a>.</p>
+<p class="legal">${esc(t.independent)} ${t.builtBy} <a href="https://moderninnovix.com">Modern Innovix</a> · <a href="${pagePath(lang, "contact")}">${lang === "bn" ? "যোগাযোগ" : "Contact"}</a> · <a href="mailto:${esc(cfg.contactEmail)}">${esc(cfg.contactEmail)}</a></p>
 </footer>
 </body>
 </html>`;
@@ -409,7 +429,7 @@ export function renderSeoPage(page: SeoPage, lang: Lang, cfg: SiteConfig): strin
   const isArticle = page.kind === "article";
 
   const graph: unknown[] = [
-    organizationLd(site, cfg.sameAs),
+    organizationLd(site, cfg),
     websiteLd(site),
     {
       "@type": isArticle ? "WebPage" : page.kind === "blog" ? "CollectionPage" : page.slug === "about" ? "AboutPage" : page.slug === "contact" ? "ContactPage" : "WebPage",
@@ -561,4 +581,98 @@ export function seoReport(siteUrl: string) {
     if ((h1s.get(r.h1) || 0) > 1) warnings.push("Duplicate H1");
     return { ...r, warnings };
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Markdown versions, served when a client asks for text/markdown.     */
+/* ------------------------------------------------------------------ */
+
+const mdText = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export function renderSeoMarkdown(page: SeoPage, lang: Lang, cfg: SiteConfig): string {
+  const c = page[lang];
+  const t = UI[lang];
+  const site = cfg.siteUrl;
+  const abs = (href: string) => (href.startsWith("/") ? `${site}${href}` : href);
+  const out: string[] = [`# ${mdText(c.h1)}`, "", mdText(c.intro), ""];
+  if (c.cta) out.push(`[${c.cta.label}](${abs(c.cta.href)})`, "");
+  if (page.kind === "districts") {
+    for (const div of DIVISIONS_BD) {
+      out.push(`## ${lang === "bn" ? div.nameBn : div.nameEn}`, "");
+      for (const d of DISTRICTS_BD.filter((x) => x.divisionId === div.id))
+        out.push(`- [${lang === "bn" ? d.nameBn : d.nameEn}](${site}/desh/${d.id})`);
+      out.push("");
+    }
+  }
+  if (page.kind === "blog") {
+    for (const a of BLOG_ARTICLES) out.push(`- [${a[lang].h1}](${site}${pagePath(lang, a.slug)}): ${mdText(a[lang].description)}`);
+    out.push("");
+  }
+  for (const s of c.sections) {
+    out.push(`## ${mdText(s.h2)}`, "");
+    for (const p of s.p || []) out.push(mdText(p), "");
+    if (s.list?.length) out.push(...s.list.map((i) => `- ${mdText(i)}`), "");
+    if (s.steps?.length) out.push(...s.steps.map((i, n) => `${n + 1}. ${mdText(i)}`), "");
+    if (s.links?.length) out.push(...s.links.map((l) => `- [${l.label}](${abs(l.href)})`), "");
+  }
+  if (c.faq?.length) {
+    out.push(`## ${t.faq}`, "");
+    for (const f of c.faq) out.push(`### ${mdText(f.q)}`, "", mdText(f.a), "");
+  }
+  if (c.sources?.length) out.push(`## ${t.sources}`, "", ...c.sources.map((s) => `- [${s.label}](${s.href})`), "");
+  out.push(`> ${t.independent}`, "", `${t.reviewed}: ${page.updated}`, "");
+  const other: Lang = lang === "bn" ? "en" : "bn";
+  out.push(`---`, `Canonical: ${site}${pagePath(lang, page.slug)}`, `${other === "en" ? "English" : "বাংলা"}: ${site}${pagePath(other, page.slug)}`, "");
+  return `---\ntitle: ${JSON.stringify(fullTitle(page, lang))}\ndescription: ${JSON.stringify(c.description)}\nlang: ${lang}\n---\n\n${out.join("\n")}`;
+}
+
+/** Markdown for the app homepage (/), in English with the Bangla name. */
+export function renderHomeMarkdown(cfg: SiteConfig): string {
+  const site = cfg.siteUrl;
+  const hub = findPage("")!;
+  const list = (slugs: string[]) =>
+    slugs
+      .map((s) => findPage(s))
+      .filter((p): p is SeoPage => !!p)
+      .map((p) => `- [${shortName(p, "en")}](${site}${pagePath("en", p.slug)}) · [বাংলা](${site}${pagePath("bn", p.slug)}): ${mdText(p.en.description)}`)
+      .join("\n");
+  return `---
+title: "Smart Nagorik | AI Citizen Assistant Bangladesh"
+lang: en
+---
+
+# Smart Nagorik (স্মার্ট নাগরিক)
+
+${mdText(hub.en.intro)}
+
+বাংলায়: ${mdText(hub.bn.intro)}
+
+> ${UI.en.independent}
+
+## Use the app
+
+- Web app: ${site}/ (Bangla by default; add \`?lang=en\` for English)
+- Open a tool directly: \`${site}/?open=<tool>&lang=bn|en\`, where tool is one of ai_chat, guides, tax, land, law, draft, tracker, sos, open_data, contact.
+
+## Service guides
+
+${list(FOOTER_SERVICES)}
+
+## About and policies
+
+${list([...FOOTER_ABOUT, ...FOOTER_POLICIES])}
+
+## Contact
+
+- Email: ${cfg.contactEmail}${cfg.contactPhone ? `\n- Phone: ${cfg.contactPhone}` : ""}${cfg.address ? `\n- Address: ${cfg.address}` : ""}
+- Contact page: ${site}/en/contact/
+- Built by Modern Innovix: https://moderninnovix.com
+
+## For agents
+
+- MCP server (read-only, public data, no sign-in): ${site}/mcp — card at ${site}/.well-known/mcp/server-card.json
+- llms.txt: ${site}/llms.txt
+- Sitemap: ${site}/sitemap.xml
+- Any page under /bn/ or /en/ is available as Markdown: send \`Accept: text/markdown\` or add \`index.md\` to the URL.
+`;
 }

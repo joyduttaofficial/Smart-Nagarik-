@@ -8,9 +8,12 @@ import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { AGENT_FUNCTIONS, AGENT_INSTRUCTION, validateAgentCalls } from "./server/agent";
 import { startOpenDataSync, getOpenData, getOpenDataStatus } from "./server/openData";
 import { securityHeaders, rateLimit, limitTextFields, requestMetrics, getMetricsSnapshot } from "./server/security";
+import { mountMcp } from "./server/mcp";
 import {
   findPage,
   renderSeoPage,
+  renderSeoMarkdown,
+  renderHomeMarkdown,
   renderNotFound,
   sitemapEntries,
   seoReport,
@@ -1108,7 +1111,10 @@ app.all("/api/*", (req, res) => {
 // ---------------------------------------------------------------------------
 const SITE_URL = (process.env.APP_URL || "https://smartnagorik.moderninnovix.com").replace(/\/+$/, "");
 
-const ROBOTS_TXT = `User-agent: *
+const ROBOTS_TXT = `# Content signals (contentsignals.org): search and AI answers may use these
+# pages, with a link back; they may not be used to train AI models.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /api/
 
@@ -1123,6 +1129,7 @@ User-agent: PerplexityBot
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: CCBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /api/
 
@@ -1229,6 +1236,12 @@ The site is a single-page web app at ${SITE_URL}/. Most tools need JavaScript; t
 - Trust: [About](${SITE_URL}/en/about/), [Privacy](${SITE_URL}/en/privacy/), [Terms](${SITE_URL}/en/terms/), [Disclaimer](${SITE_URL}/en/disclaimer/), [Editorial policy](${SITE_URL}/en/editorial-policy/), [AI usage disclosure](${SITE_URL}/en/ai-disclosure/).
 - [Sitemap](${SITE_URL}/sitemap.xml)
 
+## For agents
+
+- Read-only MCP server (no sign-in): ${SITE_URL}/mcp, described at ${SITE_URL}/.well-known/mcp/server-card.json. Tools: list_guides, get_guide, search_guides, list_districts, get_emergency_numbers.
+- Markdown: request any /bn/ or /en/ page, or the homepage, with \`Accept: text/markdown\`, or add index.md to its URL.
+- Contact: moderninnovix@gmail.com
+
 ## About
 
 - Built and run by Modern Innovix, Bangladesh: https://moderninnovix.com
@@ -1271,16 +1284,49 @@ async function setupServer() {
     res.send(INDEXNOW_KEY);
   });
 
+  // Resources agents can use, advertised on the homepage and public pages (RFC 8288).
+  const AGENT_LINKS = [
+    '</llms.txt>; rel="describedby"; type="text/plain"',
+    '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+    '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+  ];
+  const wantsMarkdown = (req: express.Request) => /text\/markdown/i.test(req.get("accept") || "");
+
+  // Read-only MCP server over public content, and its server card.
+  mountMcp(app, SEO_CFG, rateLimit("mcp", 60, 60_000));
+
+  // Homepage: Markdown for agents that ask for it; the app for everyone else.
+  app.get(["/", "/index.md"], (req, res, next) => {
+    res.set("Vary", "Accept");
+    res.set("Link", ['</index.md>; rel="alternate"; type="text/markdown"', ...AGENT_LINKS].join(", "));
+    if (req.path === "/index.md" || wantsMarkdown(req)) {
+      return res
+        .type("text/markdown; charset=utf-8")
+        .set("Cache-Control", "public, max-age=600")
+        .send(renderHomeMarkdown(SEO_CFG));
+    }
+    next();
+  });
+
   // Public Bangla and English pages: /bn/<slug>/ and /en/<slug>/.
   // One URL per page: lower case with a trailing slash; other forms get a 301.
   // There is no redirect by IP address or browser language.
   app.get(/^\/(bn|en)(\/.*)?$/i, (req, res) => {
     const m = req.path.match(/^\/(bn|en)(\/.*)?$/i)!;
     const lang = m[1].toLowerCase() as "bn" | "en";
-    const rest = (m[2] || "/").replace(/\/{2,}/g, "/");
+    let rest = (m[2] || "/").replace(/\/{2,}/g, "/");
+    const mdSuffix = /\/index\.md$/i.test(rest);
+    if (mdSuffix) rest = rest.replace(/index\.md$/i, "");
     const slug = rest.replace(/^\/+|\/+$/g, "").toLowerCase();
     const wanted = pagePath(lang, slug);
     const page = findPage(slug);
+    if (page && (mdSuffix || wantsMarkdown(req))) {
+      return res
+        .type("text/markdown; charset=utf-8")
+        .set({ "Cache-Control": "public, max-age=600", Vary: "Accept", "Content-Language": lang === "bn" ? "bn-BD" : "en-BD" })
+        .set("Link", [`<${SITE_URL}${wanted}>; rel="canonical"`, ...AGENT_LINKS].join(", "))
+        .send(renderSeoMarkdown(page, lang, SEO_CFG));
+    }
     if (page && req.path !== wanted) {
       const qs = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
       return res.redirect(301, wanted + qs);
@@ -1288,6 +1334,8 @@ async function setupServer() {
     res.type("html").set("Cache-Control", "public, max-age=600");
     if (!page) return res.status(404).send(renderNotFound(lang, SEO_CFG));
     res.set("Content-Language", lang === "bn" ? "bn-BD" : "en-BD");
+    res.set("Vary", "Accept");
+    res.set("Link", [`<${wanted}index.md>; rel="alternate"; type="text/markdown"`, ...AGENT_LINKS].join(", "));
     return res.send(renderSeoPage(page, lang, SEO_CFG));
   });
 
@@ -1359,7 +1407,7 @@ async function setupServer() {
           extra.push(
             `<script type="application/ld+json">${JSON.stringify({
               "@context": "https://schema.org",
-              "@graph": [organizationLd(SITE_URL, SEO_CFG.sameAs)],
+              "@graph": [organizationLd(SITE_URL, SEO_CFG)],
             }).replace(/</g, "\\u003c")}</script>`
           );
         }

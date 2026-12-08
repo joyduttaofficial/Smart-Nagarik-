@@ -1189,8 +1189,13 @@ export const PAGES: SeoPage[] = [
       description: "স্মার্ট নাগরিক টিমের সাথে যোগাযোগ করুন: প্রশ্ন, ভুল তথ্যের রিপোর্ট বা মতামত পাঠান।",
       h1: "স্মার্ট নাগরিকের সাথে যোগাযোগ",
       intro:
-        "প্রশ্ন, প্রযুক্তিগত সমস্যা, ভুল তথ্যের রিপোর্ট বা মতামত পাঠাতে অ্যাপের যোগাযোগ ফর্ম ব্যবহার করুন। আমরা যত দ্রুত সম্ভব উত্তর দিই।",
+        "প্রশ্ন, প্রযুক্তিগত সমস্যা, ভুল তথ্যের রিপোর্ট বা মতামত পাঠাতে অ্যাপের যোগাযোগ ফর্ম বা ইমেইল ব্যবহার করুন। আমরা যত দ্রুত সম্ভব উত্তর দিই।",
       sections: [
+        {
+          h2: "ইমেইল",
+          p: ["ইমেইলে লিখতে পারেন: moderninnovix@gmail.com। ব্যক্তিগত নথি, এনআইডি নম্বর বা পাসওয়ার্ড ইমেইলে পাঠাবেন না।"],
+          links: [{ label: "moderninnovix@gmail.com", href: "mailto:moderninnovix@gmail.com" }],
+        },
         {
           h2: "জরুরি প্রয়োজনে",
           p: ["স্মার্ট নাগরিক জরুরি সেবা দেয় না। বিপদে ৯৯৯ নম্বরে কল করুন।"],
@@ -1208,8 +1213,13 @@ export const PAGES: SeoPage[] = [
       description: "Contact the Smart Nagorik team with questions, corrections or feedback.",
       h1: "Contact Smart Nagorik",
       intro:
-        "Use the contact form in the app for questions, technical problems, corrections or feedback. We reply as soon as we can.",
+        "Use the contact form in the app, or email us, for questions, technical problems, corrections or feedback. We reply as soon as we can.",
       sections: [
+        {
+          h2: "Email",
+          p: ["You can also email moderninnovix@gmail.com. Please do not send personal documents, NID numbers or passwords by email."],
+          links: [{ label: "moderninnovix@gmail.com", href: "mailto:moderninnovix@gmail.com" }],
+        },
         {
           h2: "In an emergency",
           p: ["Smart Nagorik is not an emergency service. If you are in danger, call 999."],

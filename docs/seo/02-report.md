@@ -43,3 +43,15 @@ The SPA footer itself was **not** changed, to keep the published layout. The cra
 ## 3. Not promised
 
 No ranking, traffic or indexing timeline is guaranteed. How quickly pages are indexed depends on the search engines. Use Search Console's Pages and Performance reports to track progress.
+
+## 4. Agent readiness (9 December 2026)
+
+| Item | What changed |
+|---|---|
+| Content signals | robots.txt declares `Content-Signal: search=yes, ai-input=yes, ai-train=no` for all crawlers. |
+| Organization details | JSON-LD now has `email` and a `contactPoint` (moderninnovix@gmail.com, contact page, Bangla and English). `telephone` and `address` are added only if you set `CONTACT_PHONE` / `ORG_ADDRESS` in hPanel. None were invented. |
+| sameAs | Filled from `SOCIAL_PROFILES` once real profiles exist. |
+| Contact links | The homepage and every public page link to the contact page and to `mailto:moderninnovix@gmail.com`. |
+| Markdown | `/` and every `/bn/…/` and `/en/…/` page return Markdown for `Accept: text/markdown`, or at `…/index.md`. |
+| Link headers | RFC 8288 `Link` headers point to the Markdown version, `llms.txt`, the sitemap and the MCP server card. |
+| MCP server | Read-only server at `/mcp` (Streamable HTTP, JSON responses, no sign-in, rate-limited to 60 requests/minute per IP). Tools: `list_guides`, `get_guide`, `search_guides`, `list_districts`, `get_emergency_numbers`. It uses only public page content: no AI calls, no Firestore, no user data. Card at `/.well-known/mcp/server-card.json`. |
