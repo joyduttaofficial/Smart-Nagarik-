@@ -138,7 +138,7 @@ export default function App() {
       if (window.location.pathname.startsWith("/desh")) {
         window.history.pushState({ tab: activeTab }, "", "/");
       }
-      document.title = "Smart Nagorik — বাংলাদেশ নাগরিক ও বিজনেস সহায়ক";
+      document.title = "Smart Nagorik | AI Citizen Assistant Bangladesh";
     }
   }, [activeTab, deshDistrictId]);
 
@@ -249,8 +249,10 @@ export default function App() {
         os = "Linux";
       }
 
-      const ipAddress = "103.242.21.14";
-      const location = "ঢাকা, বাংলাদেশ";
+      // The app does not collect IP addresses or locations. These fields used
+      // to hold a fixed placeholder; they now say so honestly.
+      const ipAddress = "সংগ্রহ করা হয় না";
+      const location = "—";
       const logDocId = currentUser.email ? currentUser.email.replace(/[\.\#\$\[\]]/g, "_") : currentUser.uid;
       const logRef = doc(db, "user_logs", logDocId);
       const nowStr =
@@ -393,6 +395,27 @@ export default function App() {
     setActiveTab("home");
     setHomeSubView(id);
   };
+
+  // Deep links from the public /bn/ and /en/ pages: /?open=<tool>&lang=bn|en.
+  // Only known screens are accepted; the parameters are removed afterwards.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.pathname !== "/") return;
+    const params = new URLSearchParams(window.location.search);
+    const open = params.get("open");
+    const qLang = params.get("lang");
+    if (!open && !qLang) return;
+    if (qLang === "bn" || qLang === "en") setLang(qLang);
+    const allowed = [
+      "ai_chat", "sos", "about", "contact", "land", "law", "govt_directory", "guides", "tax", "draft",
+      "health", "cyber", "agri", "document", "grievance", "locker", "tracker", "open_data",
+    ];
+    if (open && allowed.includes(open)) navigateHomeSub(open);
+    params.delete("open");
+    params.delete("lang");
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, "", `/${rest ? `?${rest}` : ""}${window.location.hash}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-[#1E293B]">

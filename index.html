@@ -4,9 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/smart-nagorik-logo.svg" />
-    <link rel="apple-touch-icon" href="/smart-nagorik-logo.svg" />
-    <title>Smart Nagorik | স্মার্ট নাগরিক – AI citizen &amp; business assistant for Bangladesh</title>
-    <meta name="description" content="স্মার্ট নাগরিক: বাংলাদেশের এআই চালিত নাগরিক ও ব্যবসা সহায়ক। সরকারি সেবা, ট্যাক্স ও ভ্যাট, ট্রেড লাইসেন্স, জমি ও আইনি দলিল – বাংলা ও ইংরেজিতে।" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Smart Nagorik | AI Citizen Assistant Bangladesh</title>
+    <meta name="description" content="Discover Smart Nagorik, Bangladesh's AI-powered citizen and business assistant. Get help with NID, passport, birth registration, land, tax, business services and documents in Bangla and English." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://smartnagorik.moderninnovix.com/" />
     <meta name="theme-color" content="#006A4E" />
     <meta property="og:type" content="website" />
@@ -14,25 +17,53 @@
     <meta property="og:locale" content="bn_BD" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://smartnagorik.moderninnovix.com/" />
-    <meta property="og:title" content="Smart Nagorik | স্মার্ট নাগরিক" />
-    <meta property="og:description" content="বাংলাদেশের প্রথম এআই চালিত নাগরিক ও ব্যবসা সহায়ক প্ল্যাটফর্ম। AI-powered help with government services, tax, land and legal documents in Bangladesh." />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Smart Nagorik | স্মার্ট নাগরিক" />
-    <meta name="twitter:description" content="AI-powered citizen and business assistant for Bangladesh, in Bangla and English." />
+    <meta property="og:title" content="Smart Nagorik | AI Citizen Assistant Bangladesh" />
+    <meta property="og:description" content="Discover Smart Nagorik, Bangladesh's AI-powered citizen and business assistant. Get help with NID, passport, birth registration, land, tax, business services and documents in Bangla and English." />
+    <meta property="og:image" content="https://smartnagorik.moderninnovix.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Smart Nagorik — AI citizen assistant for Bangladesh" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Smart Nagorik | AI Citizen Assistant Bangladesh" />
+    <meta name="twitter:description" content="Discover Smart Nagorik, Bangladesh's AI-powered citizen and business assistant. Get help with NID, passport, birth registration, land, tax, business services and documents in Bangla and English." />
+    <meta name="twitter:image" content="https://smartnagorik.moderninnovix.com/og-image.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Smart Nagorik",
-        "alternateName": "স্মার্ট নাগরিক",
-        "url": "https://smartnagorik.moderninnovix.com/",
-        "description": "Free AI-powered citizen and small-business assistant for Bangladesh: government service guides, tax and VAT calculator, legal document drafting, land and law hubs, emergency helplines and district information for all 64 districts, in Bangla and English.",
-        "applicationCategory": "GovernmentApplication",
-        "operatingSystem": "Any (web browser)",
-        "inLanguage": ["bn", "en"],
-        "areaServed": { "@type": "Country", "name": "Bangladesh" },
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BDT" },
-        "publisher": { "@type": "Organization", "name": "Modern Innovix", "url": "https://moderninnovix.com" }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://smartnagorik.moderninnovix.com/#organization",
+            "name": "Modern Innovix",
+            "url": "https://moderninnovix.com",
+            "founder": { "@type": "Person", "name": "Joy Dutta" },
+            "areaServed": { "@type": "Country", "name": "Bangladesh" }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://smartnagorik.moderninnovix.com/#website",
+            "name": "Smart Nagorik",
+            "alternateName": ["স্মার্ট নাগরিক", "SmartNagorik"],
+            "url": "https://smartnagorik.moderninnovix.com/",
+            "inLanguage": ["bn-BD", "en-BD"],
+            "publisher": { "@id": "https://smartnagorik.moderninnovix.com/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://smartnagorik.moderninnovix.com/#app",
+            "name": "Smart Nagorik",
+            "alternateName": "স্মার্ট নাগরিক",
+            "url": "https://smartnagorik.moderninnovix.com/",
+            "description": "Free AI-powered citizen and business assistant for Bangladesh: government service guides, tax and VAT calculator, document drafting, land and law hubs, emergency helplines and information for all 64 districts, in Bangla and English. An independent platform, not a government portal.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any (web browser)",
+            "inLanguage": ["bn", "en"],
+            "isAccessibleForFree": true,
+            "areaServed": { "@type": "Country", "name": "Bangladesh" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BDT" },
+            "publisher": { "@id": "https://smartnagorik.moderninnovix.com/#organization" }
+          }
+        ]
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,18 +77,22 @@
     <div id="root">
       <!-- Shown until the app starts, and read by crawlers that do not run JavaScript. -->
       <main style="max-width:720px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;color:#1e293b;line-height:1.6">
-        <h1 style="color:#006A4E;font-size:1.6rem;margin:0 0 8px">স্মার্ট নাগরিক – Smart Nagorik</h1>
-        <p>বাংলাদেশের এআই চালিত নাগরিক ও ব্যবসা সহায়ক প্ল্যাটফর্ম। Smart Nagorik is a free AI assistant that helps people in Bangladesh with government services, tax, land, legal documents and emergencies, in Bangla and English.</p>
-        <h2 style="font-size:1.1rem">What you can do</h2>
+        <h1 style="color:#006A4E;font-size:1.6rem;margin:0 0 8px">বাংলাদেশের নাগরিক ও ব্যবসার জন্য স্মার্ট AI সহকারী</h1>
+        <p>স্মার্ট নাগরিক (Smart Nagorik) বাংলাদেশের নাগরিক ও ব্যবসার জন্য একটি বিনামূল্যের এআই সহকারী। Smart Nagorik – your AI-powered citizen and business assistant in Bangladesh, in Bangla and English. It is an independent platform, not a government portal.</p>
+        <h2 style="font-size:1.1rem">সেবা নির্দেশিকা · Service guides</h2>
         <ul>
-          <li>Ask the AI assistant about government services, laws and procedures.</li>
-          <li>Follow step-by-step guides for NID, passport, birth registration, trade licence and TIN.</li>
-          <li>Draft applications, complaints and agreements with the document drafter.</li>
-          <li>Estimate income tax and VAT with the tax calculator.</li>
-          <li>Get help with land records, mutation (namjari) and khatian.</li>
-          <li>Find emergency helplines (999) and local offices, police, fire service and hospitals for all 64 districts.</li>
+          <li><a href="/bn/nid/">এনআইডি</a> · <a href="/en/nid/">NID</a></li>
+          <li><a href="/bn/passport/">পাসপোর্ট</a> · <a href="/en/passport/">Passport</a></li>
+          <li><a href="/bn/birth-registration/">জন্ম নিবন্ধন</a> · <a href="/en/birth-registration/">Birth registration</a></li>
+          <li><a href="/bn/land-services/">জমি</a> · <a href="/en/land-services/">Land</a></li>
+          <li><a href="/bn/tax-services/">কর ও ভ্যাট</a> · <a href="/en/tax-services/">Tax and VAT</a></li>
+          <li><a href="/bn/business-services/">ব্যবসা</a> · <a href="/en/business-services/">Business</a></li>
+          <li><a href="/bn/document-generator/">দলিল খসড়া</a> · <a href="/en/document-generator/">Document generator</a></li>
+          <li><a href="/bn/ai-assistant/">এআই সহকারী</a> · <a href="/en/ai-assistant/">AI assistant</a></li>
+          <li><a href="/bn/emergency/">জরুরি নম্বর</a> · <a href="/en/emergency/">Emergency numbers</a></li>
+          <li><a href="/bn/districts/">৬৪ জেলা</a> · <a href="/en/districts/">64 districts</a></li>
         </ul>
-        <p><a href="/desh/dhaka">District information</a> · <a href="https://moderninnovix.com">Modern Innovix</a></p>
+        <p><a href="/bn/about/">আমাদের সম্পর্কে</a> · <a href="/en/about/">About</a> · <a href="/en/privacy/">Privacy</a> · <a href="/en/terms/">Terms</a> · <a href="https://moderninnovix.com">Modern Innovix</a></p>
         <noscript><p>Please enable JavaScript to use the Smart Nagorik app.</p></noscript>
       </main>
     </div>

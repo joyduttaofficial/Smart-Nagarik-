@@ -8,6 +8,17 @@ import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { AGENT_FUNCTIONS, AGENT_INSTRUCTION, validateAgentCalls } from "./server/agent";
 import { startOpenDataSync, getOpenData, getOpenDataStatus } from "./server/openData";
 import { securityHeaders, rateLimit, limitTextFields, requestMetrics, getMetricsSnapshot } from "./server/security";
+import {
+  findPage,
+  renderSeoPage,
+  renderNotFound,
+  sitemapEntries,
+  seoReport,
+  siteConfigFromEnv,
+  gaSnippet,
+  pagePath,
+  organizationLd,
+} from "./server/seo/render";
 
 dotenv.config();
 
@@ -238,6 +249,29 @@ app.get("/api/admin/system-health", async (req, res) => {
     ...getMetricsSnapshot(),
     aiConfigured: Boolean(getGeminiApiKey()),
     openData: getOpenDataStatus(),
+    checkedAt: new Date().toISOString(),
+  });
+});
+
+// SEO audit of the public /bn/ and /en/ pages for the admin panel.
+app.get("/api/admin/seo-report", async (req, res) => {
+  const firebaseApiKey = getFirebaseApiKey();
+  const authHeader = req.get("authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const callerEmail = firebaseApiKey ? await getVerifiedEmailFromIdToken(idToken, firebaseApiKey) : null;
+  if (!callerEmail) return res.status(401).json({ error: "UNAUTHENTICATED" });
+  if (!SUPER_ADMIN_EMAILS.includes(callerEmail)) return res.status(403).json({ error: "FORBIDDEN" });
+
+  return res.json({
+    siteUrl: SITE_URL,
+    pages: seoReport(SITE_URL),
+    setup: {
+      googleVerification: Boolean(SEO_CFG.googleVerification),
+      bingVerification: Boolean(SEO_CFG.bingVerification),
+      ga4: Boolean(SEO_CFG.gaMeasurementId),
+      socialProfiles: SEO_CFG.sameAs.length,
+      indexNow: process.env.INDEXNOW_DISABLED !== "true",
+    },
     checkedAt: new Date().toISOString(),
   });
 });
@@ -1097,16 +1131,71 @@ Sitemap: ${SITE_URL}/sitemap.xml
 
 function buildSitemapXml(): string {
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [
-    { loc: `${SITE_URL}/`, priority: "1.0" },
-    { loc: `${SITE_URL}/desh`, priority: "0.8" },
-    ...DISTRICTS_BD.map((d) => ({ loc: `${SITE_URL}/desh/${d.id}`, priority: "0.6" })),
+  const appUrls = [
+    { loc: `${SITE_URL}/`, priority: "1.0", lastmod: today },
+    { loc: `${SITE_URL}/desh`, priority: "0.8", lastmod: today },
+    ...DISTRICTS_BD.map((d) => ({ loc: `${SITE_URL}/desh/${d.id}`, priority: "0.6", lastmod: today })),
   ];
-  const body = urls
-    .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.priority}</priority></url>`)
-    .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  const appBody = appUrls.map(
+    (u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><priority>${u.priority}</priority></url>`
+  );
+  // Bangla and English versions name each other, as in the pages' hreflang tags.
+  const seoBody = sitemapEntries(SITE_URL).map(
+    (u) =>
+      `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><priority>${u.priority}</priority>` +
+      `<xhtml:link rel="alternate" hreflang="bn-BD" href="${u.alternates.bn}"/>` +
+      `<xhtml:link rel="alternate" hreflang="en-BD" href="${u.alternates.en}"/>` +
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${u.alternates.en}"/></url>`
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[
+    ...appBody,
+    ...seoBody,
+  ].join("\n")}\n</urlset>\n`;
 }
+
+// Search engine verification, analytics and social profiles come from
+// environment variables set in hPanel; see docs/seo/02-report.md.
+const SEO_CFG = siteConfigFromEnv(SITE_URL);
+
+// IndexNow lets Bing, Yandex and others learn about changed pages at once.
+// The key is public by design: it is served at /<key>.txt.
+const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || "f89df0e8a8b2e629b63149d5525cc70e").trim();
+
+async function pingIndexNow() {
+  if (process.env.INDEXNOW_DISABLED === "true" || !/^[a-zA-Z0-9-]{8,128}$/.test(INDEXNOW_KEY)) return;
+  const host = new URL(SITE_URL).host;
+  if (host.startsWith("localhost") || host.startsWith("127.")) return;
+  const urlList = [`${SITE_URL}/`, ...sitemapEntries(SITE_URL).map((u) => u.loc)];
+  try {
+    const r = await fetch("https://api.indexnow.org/indexnow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ host, key: INDEXNOW_KEY, keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`, urlList }),
+      signal: AbortSignal.timeout(15000),
+    });
+    console.log(`[IndexNow] submitted ${urlList.length} URLs: HTTP ${r.status}`);
+  } catch (err: any) {
+    console.warn(`[IndexNow] submission failed: ${err?.message || err}`);
+  }
+}
+
+const MANIFEST = {
+  name: "Smart Nagorik — স্মার্ট নাগরিক",
+  short_name: "Smart Nagorik",
+  description: "AI-powered citizen and business assistant for Bangladesh, in Bangla and English.",
+  lang: "bn",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#F8FAFC",
+  theme_color: "#006A4E",
+  icons: [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/smart-nagorik-logo.svg", sizes: "any", type: "image/svg+xml" },
+  ],
+};
 
 const LLMS_TXT = `# Smart Nagorik (স্মার্ট নাগরিক)
 
@@ -1116,7 +1205,9 @@ The site is a single-page web app at ${SITE_URL}/. Most tools need JavaScript; t
 
 ## What people can do on Smart Nagorik
 
-- AI assistant: ask questions in Bangla or English about government services, laws and procedures in Bangladesh.
+- AI assistant: ask questions in Bangla or English about government services, laws and procedures in Bangladesh. The AI agent can also open the right tool or district page after the user confirms.
+- Application tracker: keep track of NID, passport and other applications on the device.
+- Open data: public Bangladesh indicators from the World Bank.
 - Government service guides: step-by-step guides for NID, passport, birth registration, trade licence, TIN and other services, plus a directory of government offices and websites.
 - Document drafter: AI drafts of applications, complaints, agreements and other official letters.
 - Tax and VAT calculator: estimate personal income tax and VAT for Bangladesh.
@@ -1131,15 +1222,19 @@ The site is a single-page web app at ${SITE_URL}/. Most tools need JavaScript; t
 
 ## Pages
 
-- [Home](${SITE_URL}/): all tools and the government service directory.
-- [District information (Desh)](${SITE_URL}/desh): local offices, police, fire service, hospitals and emergency contacts by district, e.g. [Dhaka](${SITE_URL}/desh/dhaka).
+- [Home (app)](${SITE_URL}/): all tools and the government service directory.
+- Bangla guides: [হোম](${SITE_URL}/bn/), [সেবাসমূহ](${SITE_URL}/bn/services/), [এনআইডি](${SITE_URL}/bn/nid/), [পাসপোর্ট](${SITE_URL}/bn/passport/), [জন্ম নিবন্ধন](${SITE_URL}/bn/birth-registration/), [জমি](${SITE_URL}/bn/land-services/), [কর](${SITE_URL}/bn/tax-services/), [ব্যবসা](${SITE_URL}/bn/business-services/), [জরুরি নম্বর](${SITE_URL}/bn/emergency/).
+- English guides: [Home](${SITE_URL}/en/), [Services](${SITE_URL}/en/services/), [AI assistant](${SITE_URL}/en/ai-assistant/), [NID](${SITE_URL}/en/nid/), [Passport](${SITE_URL}/en/passport/), [Birth registration](${SITE_URL}/en/birth-registration/), [Land](${SITE_URL}/en/land-services/), [Tax and VAT](${SITE_URL}/en/tax-services/), [Business](${SITE_URL}/en/business-services/), [Document generator](${SITE_URL}/en/document-generator/), [Emergency numbers](${SITE_URL}/en/emergency/).
+- [District information](${SITE_URL}/en/districts/): all 64 districts, e.g. [Dhaka](${SITE_URL}/desh/dhaka).
+- Trust: [About](${SITE_URL}/en/about/), [Privacy](${SITE_URL}/en/privacy/), [Terms](${SITE_URL}/en/terms/), [Disclaimer](${SITE_URL}/en/disclaimer/), [Editorial policy](${SITE_URL}/en/editorial-policy/), [AI usage disclosure](${SITE_URL}/en/ai-disclosure/).
 - [Sitemap](${SITE_URL}/sitemap.xml)
 
 ## About
 
 - Built and run by Modern Innovix, Bangladesh: https://moderninnovix.com
 - Languages: Bangla (default) and English.
-- Smart Nagorik gives general information, not official government decisions or legal advice.
+- Smart Nagorik is an independent digital assistance platform. It is not a government portal and is not affiliated with any government office.
+- It gives general information, not official decisions or legal advice; applications are made on the official portals.
 `;
 
 // Serve static assets and Vite middleware
@@ -1153,6 +1248,49 @@ async function setupServer() {
     process.env.NODE_ENV === "production" ||
     (!isTsxDev && fs.existsSync(distIndexPath));
 
+  // Files for search engines and AI crawlers. Without these routes the SPA
+  // fallback answered them with the HTML shell.
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").set("Cache-Control", "public, max-age=3600");
+    res.send(ROBOTS_TXT);
+  });
+  app.get("/sitemap.xml", (_req, res) => {
+    res.type("application/xml").set("Cache-Control", "public, max-age=3600");
+    res.send(buildSitemapXml());
+  });
+  app.get("/llms.txt", (_req, res) => {
+    res.type("text/plain; charset=utf-8").set("Cache-Control", "public, max-age=3600");
+    res.send(LLMS_TXT);
+  });
+  app.get("/manifest.webmanifest", (_req, res) => {
+    res.type("application/manifest+json").set("Cache-Control", "public, max-age=86400");
+    res.send(JSON.stringify(MANIFEST));
+  });
+  app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
+    res.type("text/plain").set("Cache-Control", "public, max-age=86400");
+    res.send(INDEXNOW_KEY);
+  });
+
+  // Public Bangla and English pages: /bn/<slug>/ and /en/<slug>/.
+  // One URL per page: lower case with a trailing slash; other forms get a 301.
+  // There is no redirect by IP address or browser language.
+  app.get(/^\/(bn|en)(\/.*)?$/i, (req, res) => {
+    const m = req.path.match(/^\/(bn|en)(\/.*)?$/i)!;
+    const lang = m[1].toLowerCase() as "bn" | "en";
+    const rest = (m[2] || "/").replace(/\/{2,}/g, "/");
+    const slug = rest.replace(/^\/+|\/+$/g, "").toLowerCase();
+    const wanted = pagePath(lang, slug);
+    const page = findPage(slug);
+    if (page && req.path !== wanted) {
+      const qs = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+      return res.redirect(301, wanted + qs);
+    }
+    res.type("html").set("Cache-Control", "public, max-age=600");
+    if (!page) return res.status(404).send(renderNotFound(lang, SEO_CFG));
+    res.set("Content-Language", lang === "bn" ? "bn-BD" : "en-BD");
+    return res.send(renderSeoPage(page, lang, SEO_CFG));
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -1161,21 +1299,6 @@ async function setupServer() {
     });
     app.use(vite.middlewares);
   } else {
-    // Files for search engines and AI crawlers. Without these routes the SPA
-    // fallback below answered them with the HTML shell.
-    app.get("/robots.txt", (_req, res) => {
-      res.type("text/plain").set("Cache-Control", "public, max-age=3600");
-      res.send(ROBOTS_TXT);
-    });
-    app.get("/sitemap.xml", (_req, res) => {
-      res.type("application/xml").set("Cache-Control", "public, max-age=3600");
-      res.send(buildSitemapXml());
-    });
-    app.get("/llms.txt", (_req, res) => {
-      res.type("text/plain; charset=utf-8").set("Cache-Control", "public, max-age=3600");
-      res.send(LLMS_TXT);
-    });
-
     app.use(
       express.static(distPath, {
         index: false,
@@ -1201,18 +1324,52 @@ async function setupServer() {
       next();
     });
 
+    const isSpaPath = (p: string) => {
+      const clean = p.replace(/\/+$/, "").toLowerCase();
+      if (clean === "" || clean === "/desh" || clean === "/index.html") return true;
+      return clean.startsWith("/desh/") && DISTRICTS_BD.some((d) => d.id === clean.slice(6));
+    };
+
     app.get("*", (req, res) => {
       if (fs.existsSync(distIndexPath)) {
         res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        // Each district page is its own canonical URL; everything else is the homepage.
         const clean = req.path.replace(/\/+$/, "").toLowerCase();
         const slug = clean.startsWith("/desh/") ? clean.slice(6) : "";
-        const canonicalPath =
-          clean === "/desh" ? "/desh" : DISTRICTS_BD.some((d) => d.id === slug) ? `/desh/${slug}` : "/";
-        const html = fs
+        const district = DISTRICTS_BD.find((d) => d.id === slug);
+        // Each district page is its own canonical URL; everything else is the homepage.
+        const canonicalPath = clean === "/desh" ? "/desh" : district ? `/desh/${slug}` : "/";
+        let html = fs
           .readFileSync(distIndexPath, "utf8")
           .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${SITE_URL}${canonicalPath}$2`)
           .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${SITE_URL}${canonicalPath}$2`);
+        if (district) {
+          const title = `${district.nameBn} (${district.nameEn}) জেলা তথ্য — হাসপাতাল, পুলিশ, জরুরি নম্বর | Smart Nagorik`;
+          const desc = `${district.nameBn} জেলার সরকারি হাসপাতাল, জেলা প্রশাসন, পুলিশ, ফায়ার সার্ভিস ও জরুরি যোগাযোগ নম্বর। ${district.nameEn} district public services and emergency contacts.`;
+          html = html
+            .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+            .replace(/(<meta name="description" content=")[^"]*(")/, `$1${desc}$2`)
+            .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`)
+            .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`);
+        }
+        const extra: string[] = [];
+        if (SEO_CFG.googleVerification) extra.push(`<meta name="google-site-verification" content="${SEO_CFG.googleVerification.replace(/[^A-Za-z0-9_-]/g, "")}">`);
+        if (SEO_CFG.bingVerification) extra.push(`<meta name="msvalidate.01" content="${SEO_CFG.bingVerification.replace(/[^A-Za-z0-9_-]/g, "")}">`);
+        if (SEO_CFG.yandexVerification) extra.push(`<meta name="yandex-verification" content="${SEO_CFG.yandexVerification.replace(/[^A-Za-z0-9_-]/g, "")}">`);
+        if (SEO_CFG.sameAs.length) {
+          extra.push(
+            `<script type="application/ld+json">${JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [organizationLd(SITE_URL, SEO_CFG.sameAs)],
+            }).replace(/</g, "\\u003c")}</script>`
+          );
+        }
+        if (SEO_CFG.gaMeasurementId) extra.push(gaSnippet(SEO_CFG.gaMeasurementId));
+        if (extra.length) html = html.replace("</head>", `${extra.join("\n")}\n</head>`);
+        if (!isSpaPath(req.path)) {
+          // Unknown address: real 404 status (the app still loads), kept out of search results.
+          html = html.replace(/<meta name="robots" content="[^"]*" \/>/, '<meta name="robots" content="noindex" />');
+          return res.status(404).type("html").send(html);
+        }
         res.type("html").send(html);
       } else {
         res.status(503).send("Frontend build (dist/index.html) not found. Please run npm run build.");
@@ -1225,6 +1382,8 @@ async function setupServer() {
   });
   // Background job: keep the open-data cache fresh (loads from disk, refreshes daily).
   startOpenDataSync(__dirname);
+  // Tell IndexNow search engines about the public pages after each deploy.
+  if (isProduction) setTimeout(() => void pingIndexNow(), 60_000);
 }
 
 setupServer();

@@ -59,11 +59,22 @@ service cloud.firestore {
       allow read, delete: if isSuperAdmin();
     }
 
-    // User Logs (Device details, IP auditing)
+    // User Logs (device type and login count per account).
+    // Only super admins may read them. A user may write only their own entry
+    // and may never change its moderation status.
     match /user_logs/{logId} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn();
-      allow delete: if isSuperAdmin();
+      allow read, delete: if isSuperAdmin();
+      allow create: if isSuperAdmin() || (
+        isSignedIn() &&
+        request.resource.data.userEmail == request.auth.token.email &&
+        !('status' in request.resource.data)
+      );
+      allow update: if isSuperAdmin() || (
+        isSignedIn() &&
+        resource.data.userEmail == request.auth.token.email &&
+        request.resource.data.userEmail == request.auth.token.email &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+      );
     }
 
     // Platform config / Branding settings

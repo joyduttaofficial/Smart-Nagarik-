@@ -133,11 +133,11 @@ export default function SmartNagorikHero({
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-950 tracking-tight leading-[1.18] [text-wrap:balance]">
               {lang === "bn" ? (
                 <>
-                  বাংলাদেশের <span className="text-[#006A4E]">আইন, জমি, ট্যাক্স রিটার্ন</span> ও সকল নাগরিক সেবা—এক প্ল্যাটফর্মে।
+                  বাংলাদেশের নাগরিক ও ব্যবসার জন্য <span className="text-[#006A4E]">স্মার্ট AI সহকারী</span>
                 </>
               ) : (
                 <>
-                  Bangladesh <span className="text-[#006A4E]">Law, Land, Tax Return</span> & Civic Services—All in One Place.
+                  Smart Nagorik – Your <span className="text-[#006A4E]">AI-Powered Citizen and Business Assistant</span> in Bangladesh
                 </>
               )}
             </h1>
